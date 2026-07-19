@@ -80,28 +80,55 @@ router.get("/get-courses/:uid", async (req, res) => {
       console.warn("⚠️ Could not fetch course content:", contentError.message);
     }
 
-    // 3. Manually Join
-    const joinedData = (courses || []).map(course => {
+    // 3. Manually Join and Migrate Legacy Course Revision Stages
+    const joinedData = await Promise.all((courses || []).map(async course => {
       const courseContent = (content || []).filter(v => v.course_id === course.id);
-      const revisionStatus = getRevisionStatus(course, new Date());
+      
+      let updatedCourse = { ...course };
+      if (course.revision_stage === 0 && !course.revision_completed && !course.next_revision) {
+        const completedVideo = courseContent.find(v => v.revision_completed || v.revision_stage >= 3);
+        const activeVideo = completedVideo || courseContent.find(v => v.revision_stage > 0 || v.next_revision);
+        
+        if (activeVideo) {
+          console.log(`⚙️ Migrating legacy revision state from video "${activeVideo.title}" to course: "${course.concept}"`);
+          const { data: migratedCourse, error: migrateErr } = await supabase
+            .from("courses")
+            .update({
+              revision_stage: activeVideo.revision_completed ? 3 : activeVideo.revision_stage,
+              revision_completed: activeVideo.revision_completed || activeVideo.revision_stage >= 3,
+              next_revision: activeVideo.next_revision,
+              learned_at: activeVideo.learned_at || new Date().toISOString(),
+              last_revision: activeVideo.last_revision
+            })
+            .eq("id", course.id)
+            .select("*")
+            .single();
+            
+          if (!migrateErr && migratedCourse) {
+            updatedCourse = migratedCourse;
+          }
+        }
+      }
+
+      const revisionStatus = getRevisionStatus(updatedCourse, new Date());
       console.log("🔎 COURSE-LEVEL REVISION DEBUG (backend)", {
-        courseTitle: course.concept,
-        next_revision: course.next_revision || null,
+        courseTitle: updatedCourse.concept,
+        next_revision: updatedCourse.next_revision || null,
         currentTime: new Date().toISOString(),
-        revision_stage: course.revision_stage || null,
-        revision_completed: course.revision_completed || null,
-        learned_at: course.learned_at || null,
-        last_revision: course.last_revision || null,
+        revision_stage: updatedCourse.revision_stage || null,
+        revision_completed: updatedCourse.revision_completed || null,
+        learned_at: updatedCourse.learned_at || null,
+        last_revision: updatedCourse.last_revision || null,
         computedIsDue: revisionStatus.isDue,
         revisionStatus
       });
       return {
-        ...course,
+        ...updatedCourse,
         course_content: courseContent,
         revision_status: revisionStatus,
         revision_source: "course"
       };
-    });
+    }));
 
     res.json(joinedData);
   } catch (err) {
