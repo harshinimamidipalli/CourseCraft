@@ -27,18 +27,18 @@ function getRevisionStatus(course = {}, now = new Date()) {
   const revisionCompleted = normalizeBoolean(course?.revision_completed);
   const stage = Number(course?.revision_stage || 0);
 
-  if (revisionCompleted) {
+  if (revisionCompleted || stage >= 3) {
     return {
       completed: true,
       isDue: false,
-      stage: 4,
+      stage: 3,
       dayLabel: 'Completed',
       title: 'You will never forget me!',
       description: 'Congratulations!\n\nYou\'ve completed the complete\n1-3-7 revision cycle.'
     };
   }
 
-  if (!nextRevision) {
+  if (!nextRevision || stage === 0) {
     return {
       completed: false,
       isDue: false,
@@ -52,27 +52,14 @@ function getRevisionStatus(course = {}, now = new Date()) {
   const isDue = nextRevision <= currentTime;
   const normalizedStage = stage || 1;
 
-  let dayLabel = 'Day 1';
-  let title = 'Hey!';
-  let description = "It's Day 1.\n\nRevise me so I stay in your memory.";
+  let dayLabel = 'Day 3';
+  let title = 'Day 3';
+  let description = "Let's strengthen this concept!";
 
   if (normalizedStage === 2) {
-    dayLabel = 'Day 3';
-    title = 'Day 3';
-    description = "Let's strengthen this concept!";
-  } else if (normalizedStage === 3) {
     dayLabel = 'Day 7';
     title = 'Final Revision';
     description = 'One last revision before I stay with you forever.';
-  } else if (normalizedStage >= 4) {
-    return {
-      completed: true,
-      isDue: false,
-      stage: 4,
-      dayLabel: 'Completed',
-      title: 'You will never forget me!',
-      description: 'Congratulations!\n\nYou\'ve completed the complete\n1-3-7 revision cycle.'
-    };
   }
 
   return {
@@ -97,7 +84,86 @@ function getNextRevisionDate(startDate, stage) {
   return next.toISOString();
 }
 
+function calculateNextRevisionDate(learnedAt, stage, lastCompletedDate = new Date()) {
+  if (!learnedAt) return null;
+  const base = parseDate(learnedAt);
+  if (!base) return null;
+  const now = parseDate(lastCompletedDate) || new Date();
+  
+  const targetDays = {
+    1: 3, // Stage 1 -> Day 3 revision (3 days from learnedAt)
+    2: 7  // Stage 2 -> Day 7 revision (7 days from learnedAt)
+  };
+
+  const offset = targetDays[stage];
+  if (!offset) return null;
+
+  const targetDate = new Date(base);
+  targetDate.setDate(base.getDate() + offset);
+
+  if (targetDate <= now) {
+    const tomorrow = new Date(now);
+    tomorrow.setDate(now.getDate() + 1);
+    return tomorrow.toISOString();
+  }
+
+  return targetDate.toISOString();
+}
+
+async function checkAndInitializeRevisionSchedule(supabase, contentId) {
+  try {
+    const { data: content, error } = await supabase
+      .from("course_content")
+      .select("id, progress, notes, quiz, revision_stage, next_revision, learned_at")
+      .eq("id", contentId)
+      .single();
+
+    if (error || !content) {
+      console.error("❌ Error fetching course content for revision initialization:", error);
+      return;
+    }
+
+    const currentStage = Number(content.revision_stage || 0);
+    if (currentStage > 0 || content.next_revision) {
+      console.log(`ℹ️ Content ${contentId} is already initialized or in revision stage ${currentStage}`);
+      return;
+    }
+
+    const isWatched = (content.progress || 0) >= 90;
+    const hasNotes = content.notes && content.notes.trim().length > 0 && content.notes !== "[]" && content.notes !== "null";
+    const hasQuiz = content.quiz && content.quiz.trim().length > 0 && content.quiz !== "[]" && content.quiz !== "null";
+
+    console.log(`🔎 Checking initialization for content ${contentId}:`, { isWatched, hasNotes, hasQuiz, progress: content.progress });
+
+    if (isWatched && hasNotes && hasQuiz) {
+       const now = new Date();
+       const scheduleDate = new Date();
+       scheduleDate.setDate(now.getDate() + 3); // 3 days from d1 (learning date)
+
+      const { error: updateError } = await supabase
+        .from("course_content")
+        .update({
+          revision_stage: 1,
+          revision_completed: false,
+          next_revision: scheduleDate.toISOString(),
+          learned_at: now.toISOString()
+        })
+        .eq("id", contentId);
+
+      if (updateError) {
+        console.error("❌ Error initializing revision schedule:", updateError);
+      } else {
+        console.log(`🚀 Successfully initialized revision schedule for content ${contentId} (due on ${scheduleDate.toISOString()})`);
+      }
+    }
+  } catch (err) {
+    console.error("❌ Unexpected error in checkAndInitializeRevisionSchedule:", err);
+  }
+}
+
 module.exports = {
   getRevisionStatus,
-  getNextRevisionDate
+  getNextRevisionDate,
+  calculateNextRevisionDate,
+  checkAndInitializeRevisionSchedule
 };

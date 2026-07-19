@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { supabase } = require("../config/supabaseClient");
 const { generateQuiz } = require("../services/quizService");
+const { checkAndInitializeRevisionSchedule } = require("../utils/revisionScheduler");
 
 /**
  * ✅ GENERATE QUIZ
@@ -42,6 +43,8 @@ router.post("/quiz/generate", async (req, res) => {
 
       if (updateError) {
         console.error("❌ Error saving quiz to DB:", updateError);
+      } else {
+        await checkAndInitializeRevisionSchedule(supabase, contentId);
       }
     }
 
@@ -110,29 +113,7 @@ router.post("/quiz/save-results", async (req, res) => {
 
     const contentRecord = data?.[0] || data;
     if (contentRecord?.id) {
-      const { data: contentData, error: contentError } = await supabase
-        .from("course_content")
-        .select("id, revision_stage, revision_completed, next_revision, learned_at, last_revision")
-        .eq("id", contentRecord.id)
-        .single();
-
-      if (!contentError && contentData) {
-        const shouldSchedule = !contentData.revision_completed && !contentData.next_revision && !contentData.revision_stage;
-        if (shouldSchedule) {
-          const scheduleDate = new Date();
-          scheduleDate.setDate(scheduleDate.getDate() + 1);
-          await supabase
-            .from("course_content")
-            .update({
-              revision_stage: 1,
-              revision_completed: false,
-              next_revision: scheduleDate.toISOString(),
-              learned_at: contentData.learned_at || new Date().toISOString(),
-              last_revision: contentData.last_revision || null
-            })
-            .eq("id", contentRecord.id);
-        }
-      }
+      await checkAndInitializeRevisionSchedule(supabase, contentRecord.id);
     }
 
     res.json({ message: "Quiz results saved successfully", data });

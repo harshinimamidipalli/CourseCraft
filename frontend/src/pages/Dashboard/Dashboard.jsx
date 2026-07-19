@@ -15,6 +15,7 @@ const Dashboard = () => {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [celebratedCourseId, setCelebratedCourseId] = useState(null);
+  const [activeBellCourseId, setActiveBellCourseId] = useState(null);
   const navigate = useNavigate();
 
   const { language } = useTheme();
@@ -118,19 +119,17 @@ const Dashboard = () => {
               const revisionStatus = getRevisionStatus(primaryContent || course);
               const isRevisionDue = revisionStatus.isDue && !revisionStatus.completed;
               const isCompleted = revisionStatus.completed;
-              const accentColor = isCompleted ? "#2F8F83" : isRevisionDue ? (revisionStatus.dayLabel === "Day 3" ? "#2E79B7" : revisionStatus.dayLabel === "Day 7" ? "#0B3954" : "#4F8FC0") : "#0B3954";
-              const accentSoft = isCompleted ? "rgba(47,143,131,0.12)" : isRevisionDue ? "rgba(79,143,192,0.12)" : "rgba(11,57,84,0.08)";
-              const accentBorder = isCompleted ? "rgba(47,143,131,0.24)" : isRevisionDue ? "rgba(79,143,192,0.24)" : "rgba(199,221,240,0.9)";
-              const badgeText = isCompleted ? "MASTERED" : isRevisionDue ? `DAY ${revisionStatus.dayLabel?.split(" ")[1] || "1"}` : "LEARNING";
-              const reminderText = isCompleted ? "Mission accomplished. This one is yours forever." : isRevisionDue ? (
-                revisionStatus.dayLabel === "Day 3"
-                  ? "You are making steady progress."
-                  : revisionStatus.dayLabel === "Day 7"
-                    ? "Final revision is almost here."
-                    : "Let's revisit this concept together."
-              ) : "Your next review is waiting.";
-              const journeyFilled = isCompleted ? 4 : revisionStatus.stage >= 3 ? 3 : revisionStatus.stage >= 2 ? 2 : revisionStatus.stage >= 1 ? 1 : 0;
-              const buttonLabel = isCompleted ? "▶ Review Again" : isRevisionDue ? "▶ Continue Revision" : "▶ Start Revision";
+              const accentColor = isCompleted ? "#0B3954" : isRevisionDue ? (revisionStatus.dayLabel === "Day 3" ? "#2E79B7" : revisionStatus.dayLabel === "Day 7" ? "#0B3954" : "#4F8FC0") : "#0B3954";
+              const accentSoft = isCompleted ? "rgba(11,57,84,0.08)" : isRevisionDue ? "rgba(79,143,192,0.12)" : "rgba(11,57,84,0.08)";
+              const accentBorder = isCompleted ? "rgba(11,57,84,0.24)" : isRevisionDue ? "rgba(79,143,192,0.24)" : "rgba(199,221,240,0.9)";
+              const badgeText = isCompleted ? "MASTERED" : isRevisionDue ? (revisionStatus.dayLabel === "Day 3" ? "DAY 3" : "DAY 7") : "LEARNING";
+              const reminderText = isCompleted 
+                ? "Mission accomplished. This one is yours forever." 
+                : isRevisionDue 
+                  ? (revisionStatus.dayLabel === "Day 3" ? "3rd day review pending" : "7th day review pending")
+                  : "Your next review is waiting.";
+              const journeyFilled = isCompleted ? 3 : revisionStatus.stage >= 3 ? 3 : revisionStatus.stage >= 2 ? 2 : revisionStatus.stage >= 1 ? 1 : 0;
+              const buttonLabel = isCompleted ? "Completed" : "▶ Start Revision";
               const showConfetti = isCompleted && celebratedCourseId === course.id;
 
               return (
@@ -144,7 +143,7 @@ const Dashboard = () => {
                     borderRadius: "20px",
                     cursor: "pointer",
                     transition: "transform 0.24s ease, box-shadow 0.24s ease",
-                    border: `1px solid ${accentBorder}`,
+                    border: isRevisionDue ? "2px solid #1F5F8B" : `1px solid ${accentBorder}`,
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "space-between",
@@ -170,6 +169,72 @@ const Dashboard = () => {
                       <span>✺</span>
                     </div>
                   )}
+                  {isRevisionDue && (
+                    <div 
+                      onMouseEnter={() => setActiveBellCourseId(course.id)}
+                      onMouseLeave={() => setActiveBellCourseId(null)}
+                      style={{
+                        position: "absolute",
+                        top: "15px",
+                        left: "15px",
+                        zIndex: 100
+                      }}
+                    >
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveBellCourseId(activeBellCourseId === course.id ? null : course.id);
+                        }}
+                        style={{
+                           background: "#0B3954",
+                           color: "#ffffff",
+                           border: "none",
+                           borderRadius: "8px",
+                           width: "32px",
+                           height: "32px",
+                           display: "flex",
+                           alignItems: "center",
+                           justifyContent: "center",
+                           cursor: "pointer",
+                           zIndex: 10,
+                           boxShadow: "0 2px 8px rgba(11, 57, 84, 0.3)"
+                        }}
+                        title="Revision Due Reminder"
+                      >
+                        🔔
+                      </button>
+                      
+                      {/* Bell Dropdown notification overlay */}
+                      {activeBellCourseId === course.id && (
+                        <div 
+                          style={{
+                            position: "absolute",
+                            top: "38px",
+                            left: "0",
+                            background: "#ffffff",
+                            border: "1px solid #C7DDF0",
+                            borderRadius: "10px",
+                            padding: "10px 14px",
+                            boxShadow: "0 8px 24px rgba(11,57,84,0.15)",
+                            whiteSpace: "nowrap",
+                            fontSize: "12px",
+                            color: "#0B3954",
+                            fontWeight: "700",
+                            zIndex: 1000,
+                            display: "flex",
+                            flexDirection: "column",
+                            gap: "4px"
+                          }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                            <span style={{ color: "#ef4444" }}>●</span>
+                            {revisionStatus.stage === 2 ? "7th day review pending" : "3rd day review pending"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteCourse(course.id); }}
                     style={{ position: "absolute", top: "15px", right: "15px", background: "rgba(11, 57, 84, 0.08)", color: "#0B3954", border: "none", borderRadius: "8px", width: "32px", height: "32px", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", zIndex: 10 }}>
@@ -179,7 +244,7 @@ const Dashboard = () => {
                       <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
                     </svg>
                   </button>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "16px", height: "100%" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "16px", height: "100%", marginTop: "16px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
                       <div style={{ flex: 1 }}>
                         <h3 style={{ margin: 0, color: "#0B3954", fontSize: "22px", fontWeight: "700", textTransform: "capitalize", lineHeight: 1.2 }}>{course.concept}</h3>
@@ -200,41 +265,97 @@ const Dashboard = () => {
                       <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                           <div style={{ fontSize: "12px", color: "#5F7285", fontWeight: "700", letterSpacing: "0.04em", textTransform: "uppercase" }}>Learning Journey</div>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px" }}>
-                            {[0, 1, 2, 3].map((step) => {
-                              const filled = step < journeyFilled;
-                              return (
-                                <div key={step} style={{ display: "flex", alignItems: "center" }}>
-                                  <div style={{ width: "8px", height: "8px", borderRadius: "999px", background: filled ? "#1F5F8B" : "#DCEFFD", boxShadow: filled ? "0 0 0 3px rgba(79,143,192,0.18)" : "none" }} />
-                                  {step < 3 && <div style={{ width: "18px", height: "1px", background: step < journeyFilled - 1 ? "#C7DDF0" : "#EAF4FC" }} />}
-                                </div>
-                              );
-                            })}
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#5F7285", fontWeight: "600" }}>
-                            <span>Learned</span>
-                            <span>D1</span>
-                            <span>D3</span>
-                            <span>D7</span>
+                          <div style={{ position: "relative", width: "100%", marginTop: "6px", marginBottom: "6px" }}>
+                            {/* Progress Line Background */}
+                            <div style={{
+                              position: "absolute",
+                              top: "4px",
+                              left: "12%",
+                              right: "12%",
+                              height: "2px",
+                              background: "#DCEFFD",
+                              zIndex: 1
+                            }} />
+                            {/* Active Progress Line */}
+                            <div style={{
+                              position: "absolute",
+                              top: "4px",
+                              left: "12%",
+                              width: isCompleted || revisionStatus.stage >= 3 ? "76%" : revisionStatus.stage === 2 ? "38%" : "0%",
+                              height: "2px",
+                              background: "#1F5F8B",
+                              zIndex: 2,
+                              transition: "width 0.3s ease"
+                            }} />
+
+                            {/* Circles and Labels */}
+                            <div style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              position: "relative",
+                              zIndex: 3,
+                              padding: "0 10%"
+                            }}>
+                              {[1, 2, 3].map((step) => {
+                                const filled = isCompleted || revisionStatus.stage >= step;
+                                return (
+                                  <div key={step} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                                    <div style={{
+                                      width: "8px",
+                                      height: "8px",
+                                      borderRadius: "50%",
+                                      background: filled ? "#1F5F8B" : "#DCEFFD",
+                                      boxShadow: filled ? "0 0 0 3px rgba(79,143,192,0.18)" : "none",
+                                      marginBottom: "6px",
+                                      transition: "background-color 0.3s ease"
+                                    }} />
+                                    <span style={{ fontSize: "11px", color: "#5F7285", fontWeight: "600" }}>
+                                      d{step}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
                           </div>
                         </div>
-                        <button onClick={(e) => {
-  e.stopPropagation();
-
-  const firstVideo = course.course_content?.[0];
-
-  if (!firstVideo) return;
-
-  navigate(`/revision/${course.id}/${firstVideo.id}`, {
-    state: {
-      courseId: course.id,
-      concept: course.concept,
-      revisionMode: true,
-      revisionStage: revisionStatus.stage
-    }
-  });
-}}>
-                          {buttonLabel}
+                        <button
+                          disabled={!isRevisionDue && !isCompleted}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isCompleted) {
+                              navigate(`/course/${course.id}`);
+                              return;
+                            }
+                            const firstVideo = course.course_content?.[0];
+                            if (!firstVideo) return;
+                            navigate(`/revision/${course.id}/${firstVideo.id}`, {
+                              state: {
+                                courseId: course.id,
+                                concept: course.concept,
+                                revisionMode: true,
+                                revisionStage: revisionStatus.stage
+                              }
+                            });
+                          }}
+                          style={{
+                            marginTop: "12px",
+                            width: "100%",
+                            border: "none",
+                            borderRadius: "12px",
+                            padding: "12px 16px",
+                            background: isCompleted 
+                              ? "#0B3954" 
+                              : isRevisionDue 
+                                ? "linear-gradient(135deg, #0B3954, #1F5F8B)" 
+                                : "#DCEFFD",
+                            color: (!isRevisionDue && !isCompleted) ? "#5F7285" : "white",
+                            fontWeight: "700",
+                            fontSize: "13px",
+                            cursor: (!isRevisionDue && !isCompleted) ? "not-allowed" : "pointer",
+                            transition: "all 0.2s ease"
+                          }}
+                        >
+                          {isCompleted ? "Completed" : buttonLabel}
                         </button>
                       </div>
                     </div>

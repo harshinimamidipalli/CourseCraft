@@ -124,7 +124,9 @@ export default function RevisionExperiencePage() {
 
       // 2. Complete revision stage
       const revRes = await axios.post(`http://localhost:5001/api/users/course/${courseId}/revision/complete`, {
-        contentId: activeVideo.id
+        contentId: activeVideo.id,
+        score: finalScore,
+        total: newQuiz.length
       });
 
       setFeedbackSummary({
@@ -287,20 +289,38 @@ export default function RevisionExperiencePage() {
                 {revisionFinalized ? (
                   /* COMPLETION SCREEN */
                   <div style={{ textAlign: "center", padding: "60px 20px" }}>
-                    <div style={{ width: "80px", height: "80px", borderRadius: "40px", background: "#10b981", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px" }}>
-                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                    </div>
-                    <h2 style={{ fontSize: "36px", fontWeight: "800", color: "#0f172a", marginBottom: "8px" }}>Revision Complete</h2>
-                    <p style={{ color: "#64748b", fontSize: "18px", marginBottom: "40px" }}>You have successfully reviewed and reinforced your memory.</p>
+                    {feedbackSummary?.percent < 60 ? (
+                      <>
+                        <div style={{ width: "80px", height: "80px", borderRadius: "40px", background: "#ef4444", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px" }}>
+                          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </div>
+                        <h2 style={{ fontSize: "36px", fontWeight: "800", color: "#ef4444", marginBottom: "8px" }}>Try Again</h2>
+                        <p style={{ color: "#64748b", fontSize: "18px", marginBottom: "40px" }}>To complete, take up the quiz again as it's less than 60%.</p>
+                      </>
+                    ) : (
+                      <>
+                        <div style={{ width: "80px", height: "80px", borderRadius: "40px", background: "#10b981", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 24px" }}>
+                          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </div>
+                        <h2 style={{ fontSize: "36px", fontWeight: "800", color: "#10b981", marginBottom: "8px" }}>Revision Complete</h2>
+                        <p style={{ color: "#64748b", fontSize: "18px", marginBottom: "40px" }}>
+                          {activeVideo.revision_stage === 2 
+                            ? "Your Day 7 revision is done!" 
+                            : activeVideo.revision_stage === 1 
+                              ? "Your Day 3 revision is done!" 
+                              : "Your revision is done!"}
+                        </p>
+                      </>
+                    )}
                     
                     <div style={{ display: "flex", justifyContent: "center", gap: "24px", marginBottom: "48px" }}>
                       <div style={{ padding: "24px", background: "#f8fafc", borderRadius: "16px", border: "1px solid #e2e8f0", width: "160px" }}>
                         <div style={{ fontSize: "12px", fontWeight: "700", color: "#64748b", textTransform: "uppercase" }}>Previous Score</div>
                         <div style={{ fontSize: "32px", fontWeight: "800", color: "#0f172a", marginTop: "8px" }}>{feedbackSummary?.previousScore}%</div>
                       </div>
-                      <div style={{ padding: "24px", background: "#dcfce7", borderRadius: "16px", border: "1px solid #22c55e", width: "160px" }}>
-                        <div style={{ fontSize: "12px", fontWeight: "700", color: "#16a34a", textTransform: "uppercase" }}>New Score</div>
-                        <div style={{ fontSize: "32px", fontWeight: "800", color: "#16a34a", marginTop: "8px" }}>{feedbackSummary?.percent}%</div>
+                      <div style={{ padding: "24px", background: feedbackSummary?.percent < 60 ? "#fef2f2" : "#dcfce7", borderRadius: "16px", border: feedbackSummary?.percent < 60 ? "1px solid #fca5a5" : "1px solid #22c55e", width: "160px" }}>
+                        <div style={{ fontSize: "12px", fontWeight: "700", color: feedbackSummary?.percent < 60 ? "#ef4444" : "#16a34a", textTransform: "uppercase" }}>New Score</div>
+                        <div style={{ fontSize: "32px", fontWeight: "800", color: feedbackSummary?.percent < 60 ? "#ef4444" : "#16a34a", marginTop: "8px" }}>{feedbackSummary?.percent}%</div>
                       </div>
                     </div>
 
@@ -319,9 +339,15 @@ export default function RevisionExperiencePage() {
                       <button onClick={() => navigate("/dashboard")} style={{ padding: "16px 32px", background: "white", color: "#0f172a", border: "1px solid #cbd5e1", borderRadius: "12px", fontWeight: "700", cursor: "pointer", fontSize: "16px" }}>
                         Return to Dashboard
                       </button>
-                      <button onClick={() => { setRevisionFinalized(false); setActiveTab("notes"); }} style={{ padding: "16px 32px", background: "#3b82f6", color: "white", border: "none", borderRadius: "12px", fontWeight: "700", cursor: "pointer", fontSize: "16px" }}>
-                        Continue Learning
-                      </button>
+                      {feedbackSummary?.percent < 60 ? (
+                        <button onClick={handleGenerateFreshQuiz} style={{ padding: "16px 32px", background: "#ef4444", color: "white", border: "none", borderRadius: "12px", fontWeight: "700", cursor: "pointer", fontSize: "16px" }}>
+                          Retake Quiz
+                        </button>
+                      ) : (
+                        <button onClick={() => { setRevisionFinalized(false); setActiveTab("notes"); }} style={{ padding: "16px 32px", background: "#3b82f6", color: "white", border: "none", borderRadius: "12px", fontWeight: "700", cursor: "pointer", fontSize: "16px" }}>
+                          Continue Learning
+                        </button>
+                      )}
                     </div>
                   </div>
                 ) : newQuiz ? (

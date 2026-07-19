@@ -2,7 +2,7 @@ const express = require("express");
 const router = express.Router();
 const { supabase } = require("../config/supabaseClient");
 const { getRelatedRecommendations } = require("../services/youtubeService");
-const { getRevisionStatus, getNextRevisionDate } = require("../utils/revisionScheduler");
+const { getRevisionStatus, getNextRevisionDate, calculateNextRevisionDate, checkAndInitializeRevisionSchedule } = require("../utils/revisionScheduler");
 
 // ✅ CREATE USER (SIGNUP)
 router.post("/create-user", async (req, res) => {
@@ -194,9 +194,11 @@ router.post("/save-video", async (req, res) => {
           .single();
         
         if (updateErr) throw updateErr;
+        await checkAndInitializeRevisionSchedule(supabase, updated.id);
         return res.json({ message: "Progress updated", contentId: updated.id });
       }
 
+      await checkAndInitializeRevisionSchedule(supabase, existing[0].id);
       return res.json({ message: "Progress checked", contentId: existing[0].id });
     }
 
@@ -217,6 +219,7 @@ router.post("/save-video", async (req, res) => {
 
     if (insertErr) throw insertErr;
 
+    await checkAndInitializeRevisionSchedule(supabase, inserted.id);
     res.json({ message: "Video saved", contentId: inserted.id });
 
   } catch (err) {
@@ -228,7 +231,7 @@ router.post("/save-video", async (req, res) => {
 router.post("/course/:courseId/revision/complete", async (req, res) => {
   try {
     const { courseId } = req.params;
-    const { contentId, stage } = req.body || {};
+    const { contentId, stage, score, total } = req.body || {};
 
     const targetContentId = contentId || null;
     if (!targetContentId) {
@@ -244,13 +247,31 @@ router.post("/course/:courseId/revision/complete", async (req, res) => {
     if (fetchError) return res.status(400).json({ error: fetchError.message });
 
     const currentStage = Number(existingContent?.revision_stage || 0);
-    const nextStage = Number(stage || currentStage + 1);
-    const isFinalStage = nextStage >= 4;
+
+    let passes = true;
+    if (score !== undefined && total !== undefined && total > 0) {
+      const percent = Math.round((score / total) * 100);
+      passes = percent >= 60;
+    }
+
+    let nextStage;
+    let isFinalStage = false;
+    let nextRevisionDate = null;
+
+    if (passes) {
+      nextStage = Number(stage || currentStage + 1);
+      isFinalStage = nextStage >= 3;
+      nextRevisionDate = isFinalStage ? null : calculateNextRevisionDate(existingContent?.learned_at || new Date().toISOString(), nextStage, new Date());
+    } else {
+      nextStage = currentStage;
+      isFinalStage = false;
+      nextRevisionDate = new Date().toISOString(); // remains due immediately
+    }
 
     const updatePayload = {
       revision_completed: isFinalStage,
-      revision_stage: isFinalStage ? 4 : nextStage,
-      next_revision: isFinalStage ? null : getNextRevisionDate(new Date().toISOString(), isFinalStage ? 4 : nextStage),
+      revision_stage: isFinalStage ? 3 : nextStage,
+      next_revision: nextRevisionDate,
       last_revision: new Date().toISOString(),
       learned_at: existingContent?.learned_at || new Date().toISOString()
     };

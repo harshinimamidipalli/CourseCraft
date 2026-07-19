@@ -3,6 +3,7 @@ const router = express.Router();
 const { searchYouTubeVideos, generateNotes, generateSummary } = require("../services/youtubeService");
 const { validateEducationalContent } = require("../services/aiService");
 const { supabase } = require("../config/supabaseClient");
+const { checkAndInitializeRevisionSchedule } = require("../utils/revisionScheduler");
 
 router.post("/youtube", async (req, res) => {
   console.log("➡️ YOUTUBE ROUTE HIT:", req.body.concept);
@@ -192,6 +193,7 @@ router.post("/youtube/notes", async (req, res) => {
         .from("course_content")
         .update({ notes: notesResult.markdown })
         .eq("id", contentId);
+      await checkAndInitializeRevisionSchedule(supabase, contentId);
     }
 
     res.json({ notes: notesResult.markdown });

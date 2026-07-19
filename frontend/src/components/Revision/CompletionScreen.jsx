@@ -38,15 +38,57 @@ const CompletionScreen = ({
 
       <div style={{ marginTop: '22px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
         <div style={{ fontSize: '12px', fontWeight: '800', color: '#4F8FC0', textTransform: 'uppercase', letterSpacing: '0.16em' }}>Learning journey</div>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
-          {[0, 1, 2, 3].map((stepValue) => (
-            <div key={stepValue} style={{ display: 'flex', alignItems: 'center' }}>
-              <div style={{ width: '8px', height: '8px', borderRadius: '999px', background: stepValue < journeyFilled ? '#1F5F8B' : '#DCEFFD' }} />
-              {stepValue < 3 && <div style={{ width: '18px', height: '1px', background: stepValue < journeyFilled - 1 ? '#C7DDF0' : '#EAF4FC' }} />}</div>
-          ))}
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#5F7285' }}>
-          <span>Learned</span><span>D1</span><span>D3</span><span>D7</span>
+        <div style={{ position: 'relative', width: '100%', marginTop: '6px', marginBottom: '6px' }}>
+          {/* Progress Line Background */}
+          <div style={{
+            position: 'absolute',
+            top: '4px',
+            left: '12%',
+            right: '12%',
+            height: '2px',
+            background: '#DCEFFD',
+            zIndex: 1
+          }} />
+          {/* Active Progress Line */}
+          <div style={{
+            position: 'absolute',
+            top: '4px',
+            left: '12%',
+            width: journeyFilled >= 3 ? '76%' : journeyFilled === 2 ? '38%' : '0%',
+            height: '2px',
+            background: '#1F5F8B',
+            zIndex: 2,
+            transition: 'width 0.3s ease'
+          }} />
+
+          {/* Circles and Labels */}
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            position: 'relative',
+            zIndex: 3,
+            padding: '0 10%'
+          }}>
+            {[1, 2, 3].map((stepValue) => {
+              const filled = journeyFilled >= stepValue;
+              return (
+                <div key={stepValue} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                  <div style={{
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    background: filled ? '#1F5F8B' : '#DCEFFD',
+                    boxShadow: filled ? '0 0 0 3px rgba(79,143,192,0.18)' : 'none',
+                    marginBottom: '6px',
+                    transition: 'background-color 0.3s ease'
+                  }} />
+                  <span style={{ fontSize: '11px', color: '#5F7285', fontWeight: '600' }}>
+                    d{stepValue}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
 
