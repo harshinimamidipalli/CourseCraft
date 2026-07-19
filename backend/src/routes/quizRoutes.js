@@ -10,7 +10,40 @@ const { checkAndInitializeRevisionSchedule } = require("../utils/revisionSchedul
  */
 router.post("/quiz/generate", async (req, res) => {
   try {
-    const { contentId, concept, duration_sec, forceNew } = req.body;
+    const { contentId, courseId, concept, duration_sec, forceNew } = req.body;
+
+    // Handle course-level revision quiz
+    if (courseId) {
+      const { data: courseData, error: courseErr } = await supabase
+        .from("courses")
+        .select("revision_quiz, revision_notes, concept")
+        .eq("id", courseId)
+        .single();
+
+      if (courseErr || !courseData) {
+        return res.status(400).json({ error: "Course not found" });
+      }
+
+      if (!forceNew && courseData.revision_quiz && courseData.revision_quiz !== "[]" && courseData.revision_quiz !== "null") {
+        console.log("ℹ️ Returning existing course-level revision quiz for courseId:", courseId);
+        return res.json({ quiz: JSON.parse(courseData.revision_quiz) });
+      }
+
+      // Generate a revision quiz with 10 questions based on consolidated notes
+      const quiz = await generateQuiz(courseData.concept || concept || "Revision", duration_sec || 600, null, courseData.revision_notes);
+
+      // Save to courses table
+      const { error: updateError } = await supabase
+        .from("courses")
+        .update({ revision_quiz: JSON.stringify(quiz) })
+        .eq("id", courseId);
+
+      if (updateError) {
+        console.error("❌ Error saving course-level quiz to DB:", updateError);
+      }
+
+      return res.json({ quiz });
+    }
 
     if (!contentId || !concept) {
       return res.status(400).json({ error: "Missing contentId or concept" });

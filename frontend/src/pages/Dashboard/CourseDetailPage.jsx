@@ -134,27 +134,29 @@ const CourseDetailPage = () => {
   };
 
   const handleGenerateQuiz = async () => {
-    if (!activeVideo) return;
-    
-    if (!activeVideo.notes) {
-      alert("Please generate study notes first! The quiz is created based ONLY on your notes.");
-      setActiveTab("notes");
-      return;
-    }
-
     const revisionMode = Boolean(location.state?.revisionMode || course?.revision_status?.isDue);
     const revisionStage = Number(location.state?.revisionStage || course?.revision_status?.stage || 1);
 
     if (revisionMode) {
-      navigate(`/revision/${courseId}/${activeVideo.id}`, {
+      const firstVideo = course?.course_content?.[0] || activeVideo;
+      if (!firstVideo) return;
+      navigate(`/revision/${courseId}/${firstVideo.id}`, {
         state: {
-          concept: activeVideo.title,
-          duration_sec: activeVideo.duration_sec || 0,
+          concept: course.concept || firstVideo.title,
+          duration_sec: 600,
           courseId,
           revisionMode,
           revisionStage
         }
       });
+      return;
+    }
+
+    if (!activeVideo) return;
+    
+    if (!activeVideo.notes) {
+      alert("Please generate study notes first! The quiz is created based ONLY on your notes.");
+      setActiveTab("notes");
       return;
     }
 
@@ -214,7 +216,7 @@ const CourseDetailPage = () => {
   );
 
   const allVideos = course.course_content || [];
-  const revisionStatus = getRevisionStatus(course);
+  const revisionStatus = course.revision_status || getRevisionStatus(course);
   const isRevisionMode = Boolean(location.state?.revisionMode || revisionStatus.isDue);
 
   // Identify videos that are explicitly part of a series (Part 1, Episode 2, etc.)

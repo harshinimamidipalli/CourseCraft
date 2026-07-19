@@ -59,7 +59,7 @@ async function generateQuiz(concept, durationSec, videoId, notes = null) {
 async function generateAIQuiz(concept, transcript, count, videoId, notes = null) {
   // If we have notes, we don't need search grounding. This saves quota.
   const model = quizAI.getGenerativeModel({ 
-    model: "gemini-3-flash-preview",
+    model: "gemini-2.5-flash",
     tools: notes ? [] : [{ googleSearch: {} }] 
   });
 

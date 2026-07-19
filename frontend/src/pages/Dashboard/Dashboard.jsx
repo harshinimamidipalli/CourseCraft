@@ -115,8 +115,7 @@ const Dashboard = () => {
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "24px" }}>
             {courses.map((course) => {
               const videos = course.course_content || [];
-              const primaryContent = videos[0] || null;
-              const revisionStatus = getRevisionStatus(primaryContent || course);
+              const revisionStatus = course.revision_status || getRevisionStatus(course);
               const isRevisionDue = revisionStatus.isDue && !revisionStatus.completed;
               const isCompleted = revisionStatus.completed;
               const accentColor = isCompleted ? "#0B3954" : isRevisionDue ? (revisionStatus.dayLabel === "Day 3" ? "#2E79B7" : revisionStatus.dayLabel === "Day 7" ? "#0B3954" : "#4F8FC0") : "#0B3954";

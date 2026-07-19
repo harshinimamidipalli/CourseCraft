@@ -1,3 +1,7 @@
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+const genAI = new GoogleGenerativeAI(geminiKey || "fake_key");
+
 function parseDate(value) {
   if (!value) return null;
   if (value instanceof Date) return value;
@@ -112,50 +116,151 @@ function calculateNextRevisionDate(learnedAt, stage, lastCompletedDate = new Dat
 
 async function checkAndInitializeRevisionSchedule(supabase, contentId) {
   try {
-    const { data: content, error } = await supabase
+    // 1. Fetch current content to find course_id
+    const { data: currentContent, error: currentErr } = await supabase
       .from("course_content")
-      .select("id, progress, notes, quiz, revision_stage, next_revision, learned_at")
+      .select("course_id")
       .eq("id", contentId)
       .single();
 
-    if (error || !content) {
-      console.error("❌ Error fetching course content for revision initialization:", error);
+    if (currentErr || !currentContent) {
+      console.error("❌ Error fetching current course content:", currentErr);
       return;
     }
 
-    const currentStage = Number(content.revision_stage || 0);
-    if (currentStage > 0 || content.next_revision) {
-      console.log(`ℹ️ Content ${contentId} is already initialized or in revision stage ${currentStage}`);
+    const courseId = currentContent.course_id;
+
+    // 2. Fetch all content for this course
+    const { data: allContent, error: allErr } = await supabase
+      .from("course_content")
+      .select("*")
+      .eq("course_id", courseId);
+
+    if (allErr || !allContent || allContent.length === 0) {
+      console.error("❌ Error fetching all course content:", allErr);
       return;
     }
 
-    const isWatched = (content.progress || 0) >= 90;
-    const hasNotes = content.notes && content.notes.trim().length > 0 && content.notes !== "[]" && content.notes !== "null";
-    const hasQuiz = content.quiz && content.quiz.trim().length > 0 && content.quiz !== "[]" && content.quiz !== "null";
+    // 3. Verify if ALL parts are completed
+    const allComplete = allContent.every(content => {
+      const isWatched = (content.progress || 0) >= 90;
+      const hasNotes = content.notes && content.notes.trim().length > 0 && content.notes !== "[]" && content.notes !== "null";
+      const hasQuiz = content.quiz && content.quiz.trim().length > 0 && content.quiz !== "[]" && content.quiz !== "null";
+      return isWatched && hasNotes && hasQuiz;
+    });
 
-    console.log(`🔎 Checking initialization for content ${contentId}:`, { isWatched, hasNotes, hasQuiz, progress: content.progress });
+    console.log(`🔎 Course ${courseId} completion audit. Total videos: ${allContent.length}, All complete: ${allComplete}`);
 
-    if (isWatched && hasNotes && hasQuiz) {
-       const now = new Date();
-       const scheduleDate = new Date();
-       scheduleDate.setDate(now.getDate() + 3); // 3 days from d1 (learning date)
-
-      const { error: updateError } = await supabase
-        .from("course_content")
-        .update({
-          revision_stage: 1,
-          revision_completed: false,
-          next_revision: scheduleDate.toISOString(),
-          learned_at: now.toISOString()
-        })
-        .eq("id", contentId);
-
-      if (updateError) {
-        console.error("❌ Error initializing revision schedule:", updateError);
-      } else {
-        console.log(`🚀 Successfully initialized revision schedule for content ${contentId} (due on ${scheduleDate.toISOString()})`);
-      }
+    if (!allComplete) {
+      console.log(`ℹ️ Course ${courseId} still has uncompleted videos. Skipping revision initialization.`);
+      return;
     }
+
+    // 4. Fetch the course object to verify if already initialized
+    const { data: course, error: courseErr } = await supabase
+      .from("courses")
+      .select("*")
+      .eq("id", courseId)
+      .single();
+
+    if (courseErr || !course) {
+      console.error("❌ Error fetching course details:", courseErr);
+      return;
+    }
+
+    const currentStage = Number(course.revision_stage || 0);
+    if (currentStage > 0 || course.next_revision) {
+      console.log(`ℹ️ Course ${courseId} revision schedule is already initialized.`);
+      return;
+    }
+
+    console.log(`🚀 All parts completed for course: "${course.concept}". Starting AI notes consolidation...`);
+
+    // 5. Combine all notes
+    const notesList = allContent
+      .map(c => c.notes)
+      .filter(n => n && n.trim().length > 0 && n !== "[]" && n !== "null");
+
+    if (notesList.length === 0) {
+      console.warn("⚠️ No study notes found to combine! Skipping...");
+      return;
+    }
+
+    const combinedRawNotes = notesList.join("\n\n---\n\n");
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+    // A. Call Gemini to combine and shorten the notes
+    const summarizePrompt = `
+      You are an expert educator.
+      The following is a list of study notes from different lessons/parts of the course "${course.concept}".
+      Please combine, consolidate, and shorten/summarize them into a single set of clear, professional, well-structured, and highly comprehensive revision notes.
+      Use Markdown headings, bullet points, and code blocks (if applicable) to make it readable and elegant.
+      Make sure it is concise but covers all key concepts, formulas, examples, and definitions.
+      
+      STUDY NOTES TO COMBINE AND SUMMARIZE:
+      ${combinedRawNotes}
+    `;
+
+    const summarizeResult = await model.generateContent(summarizePrompt);
+    const summarizedNotes = summarizeResult.response.text();
+    console.log(`📝 Generated consolidated revision notes (${summarizedNotes.length} chars)`);
+
+    // B. Call Gemini to generate a quiz from the consolidated notes
+    const quizPrompt = `
+      You are an expert educator. Based ONLY on the following summarized revision notes for the course "${course.concept}", generate exactly 10 multiple-choice questions (MCQs) for the revision.
+      
+      CRITICAL RULES:
+      1. ONLY use information present in the notes.
+      2. If the topic is mathematical or aptitude-based, generate numerical problems based on the examples in the notes.
+      3. Provide 4 options for each question.
+      4. Include a detailed "explanation" for the correct answer.
+      5. Format the output as a PURE JSON array of objects (no markdown blocks around it, no wrapper tags, just the array).
+      
+      JSON STRUCTURE:
+      [
+        {
+          "id": 1,
+          "question": "Question text?",
+          "options": ["Option A", "Option B", "Option C", "Option D"],
+          "correctAnswer": 0,
+          "explanation": "Explanation details here..."
+        }
+      ]
+
+      SUMMARIZED REVISION NOTES:
+      ${summarizedNotes}
+    `;
+
+    const quizResult = await model.generateContent(quizPrompt);
+    const rawQuizText = quizResult.response.text();
+    let cleanedQuizText = rawQuizText.trim();
+    if (cleanedQuizText.startsWith("```")) {
+      cleanedQuizText = cleanedQuizText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    }
+
+    // 6. Save back to courses table
+    const now = new Date();
+    const scheduleDate = new Date();
+    scheduleDate.setDate(now.getDate() + 3); // 3 days from completion
+
+    const { error: updateError } = await supabase
+      .from("courses")
+      .update({
+        revision_notes: summarizedNotes,
+        revision_quiz: cleanedQuizText,
+        revision_stage: 1,
+        revision_completed: false,
+        next_revision: scheduleDate.toISOString(),
+        learned_at: now.toISOString()
+      })
+      .eq("id", courseId);
+
+    if (updateError) {
+      console.error("❌ Error updating courses table with revision details:", updateError);
+    } else {
+      console.log(`🎉 Successfully initialized course-level revision schedule for course "${course.concept}"!`);
+    }
+
   } catch (err) {
     console.error("❌ Unexpected error in checkAndInitializeRevisionSchedule:", err);
   }

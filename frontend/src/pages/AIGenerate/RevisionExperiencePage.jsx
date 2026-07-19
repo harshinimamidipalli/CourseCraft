@@ -14,6 +14,8 @@ export default function RevisionExperiencePage() {
   const [course, setCourse] = useState(null);
   const [activeVideo, setActiveVideo] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [initializingCourse, setInitializingCourse] = useState(false);
+  const [initializingError, setInitializingError] = useState("");
   
   // Tabs: "notes", "previous_quiz", "new_quiz"
   const [activeTab, setActiveTab] = useState("notes");
@@ -43,7 +45,7 @@ export default function RevisionExperiencePage() {
         return;
       }
       const res = await axios.get(`http://localhost:5001/api/users/get-courses/${user.uid}`);
-      const foundCourse = res.data.find(c => c.id === courseId);
+      let foundCourse = res.data.find(c => c.id === courseId);
       
       if (foundCourse) {
         setCourse(foundCourse);
@@ -51,6 +53,22 @@ export default function RevisionExperiencePage() {
         if (videos.length > 0) {
           const targetVideo = videos.find(v => String(v.id) === String(contentId));
           setActiveVideo(targetVideo || videos[0]);
+        }
+
+        // Lazy initialize revision notes/quiz if not present
+        if (!foundCourse.revision_notes) {
+          setInitializingCourse(true);
+          try {
+            console.log("🛠️ Revision notes missing. Lazy initializing course-level revision...");
+            const initRes = await axios.post(`http://localhost:5001/api/users/course/${courseId}/revision/initialize`);
+            foundCourse = { ...foundCourse, ...initRes.data.course };
+            setCourse(foundCourse);
+          } catch (initErr) {
+            console.error("Failed to initialize course-level revision notes:", initErr);
+            setInitializingError("Failed to consolidate notes. Make sure all parts are completed.");
+          } finally {
+            setInitializingCourse(false);
+          }
         }
       }
       setLoading(false);
@@ -61,7 +79,6 @@ export default function RevisionExperiencePage() {
   };
 
   const handleGenerateFreshQuiz = async () => {
-    if (!activeVideo) return;
     setGeneratingQuiz(true);
     setNewQuiz(null);
     setCurrentQuestionIndex(0);
@@ -73,9 +90,9 @@ export default function RevisionExperiencePage() {
     
     try {
       const res = await axios.post("http://localhost:5001/api/quiz/generate", {
-        contentId: activeVideo.id,
-        concept: activeVideo.title,
-        duration_sec: activeVideo.duration_sec || 0,
+        courseId: courseId,
+        concept: course.concept,
+        duration_sec: 600,
         forceNew: true
       });
       setNewQuiz(res.data.quiz);
@@ -112,9 +129,11 @@ export default function RevisionExperiencePage() {
       const finalScore = score + (selectedOption === newQuiz[currentQuestionIndex].correctAnswer ? 1 : 0);
       const percent = Math.round((finalScore / newQuiz.length) * 100);
       
+      const representativeVideoId = course.course_content?.[0]?.id || activeVideo.id;
+
       // 1. Save new results
       await axios.post("http://localhost:5001/api/quiz/save-results", {
-        contentId: activeVideo.id,
+        contentId: representativeVideoId,
         score: finalScore,
         total: newQuiz.length,
         feedback: "Revision session completed.",
@@ -124,14 +143,14 @@ export default function RevisionExperiencePage() {
 
       // 2. Complete revision stage
       const revRes = await axios.post(`http://localhost:5001/api/users/course/${courseId}/revision/complete`, {
-        contentId: activeVideo.id,
         score: finalScore,
         total: newQuiz.length
       });
 
+      const repVideo = course.course_content?.[0] || activeVideo;
       setFeedbackSummary({
         percent,
-        previousScore: activeVideo.last_score ? Math.round((activeVideo.last_score / (activeVideo.quiz ? JSON.parse(activeVideo.quiz).length : 5)) * 100) : 0
+        previousScore: repVideo.last_score ? Math.round((repVideo.last_score / (repVideo.quiz ? JSON.parse(repVideo.quiz).length : 10)) * 100) : 0
       });
       
       setFinalStatus(revRes.data.course.revision_status);
@@ -155,11 +174,13 @@ export default function RevisionExperiencePage() {
     }
   };
 
-  if (loading) {
+  if (loading || initializingCourse) {
     return (
       <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", height: "100vh", background: "#f8faff" }}>
         <div className="bulb-loader big"></div>
-        <div style={{ color: "#0B3954", fontWeight: "700", marginTop: "20px" }}>LOADING REVISION ENVIRONMENT...</div>
+        <div style={{ color: "#0B3954", fontWeight: "700", marginTop: "20px", textTransform: "uppercase", textAlign: "center", padding: "0 20px" }}>
+          {initializingCourse ? "CONSOLIDATING STUDY NOTES & GENERATING REVISION QUIZ..." : "LOADING REVISION ENVIRONMENT..."}
+        </div>
       </div>
     );
   }
@@ -175,7 +196,7 @@ export default function RevisionExperiencePage() {
   }
 
   const allVideos = course.course_content || [];
-  const previousQuiz = parseQuiz(activeVideo.quiz);
+  const previousQuiz = parseQuiz(course.course_content?.[0]?.quiz || activeVideo.quiz);
 
   return (
     <div style={{ minHeight: "100vh", background: "#f1f5f9", fontFamily: "'Inter', sans-serif" }}>
@@ -213,13 +234,13 @@ export default function RevisionExperiencePage() {
             {/* NOTES VIEW */}
             {activeTab === "notes" && (
               <div>
-                {activeVideo.notes ? (
+                {course?.revision_notes ? (
                   <div className="notes-markdown" style={{ color: "#334155", lineHeight: "1.8", fontSize: "16px" }}>
-                    <ReactMarkdown>{activeVideo.notes}</ReactMarkdown>
+                    <ReactMarkdown>{course.revision_notes}</ReactMarkdown>
                   </div>
                 ) : (
                   <div style={{ textAlign: "center", padding: "60px", color: "#64748b" }}>
-                    No notes available for this lesson. Generate them in the course details page.
+                    No revision notes available for this course. Make sure all parts are completed.
                   </div>
                 )}
               </div>
@@ -461,7 +482,7 @@ export default function RevisionExperiencePage() {
     boxShadow: "0 -8px 24px rgba(0,0,0,.06)"
 }}>
             {[
-              { id: "notes", label: "Notes" },
+              { id: "notes", label: "Revision Notes" },
               { id: "previous_quiz", label: "Previous Quiz" },
               { id: "new_quiz", label: "Generate New Quiz" }
             ].map(tab => (

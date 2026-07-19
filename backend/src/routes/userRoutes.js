@@ -1,5 +1,9 @@
 const express = require("express");
 const router = express.Router();
+const { GoogleGenerativeAI } = require("@google/generative-ai");
+const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
+const genAI = new GoogleGenerativeAI(geminiKey || "fake_key");
+
 const { supabase } = require("../config/supabaseClient");
 const { getRelatedRecommendations } = require("../services/youtubeService");
 const { getRevisionStatus, getNextRevisionDate, calculateNextRevisionDate, checkAndInitializeRevisionSchedule } = require("../utils/revisionScheduler");
@@ -79,17 +83,15 @@ router.get("/get-courses/:uid", async (req, res) => {
     // 3. Manually Join
     const joinedData = (courses || []).map(course => {
       const courseContent = (content || []).filter(v => v.course_id === course.id);
-      const primaryContent = courseContent[0] || null;
-      const revisionStatus = getRevisionStatus(primaryContent || course, new Date());
-      console.log("🔎 REVISION DEBUG (backend)", {
+      const revisionStatus = getRevisionStatus(course, new Date());
+      console.log("🔎 COURSE-LEVEL REVISION DEBUG (backend)", {
         courseTitle: course.concept,
-        contentId: primaryContent?.id || null,
-        next_revision: primaryContent?.next_revision || null,
+        next_revision: course.next_revision || null,
         currentTime: new Date().toISOString(),
-        revision_stage: primaryContent?.revision_stage || null,
-        revision_completed: primaryContent?.revision_completed || null,
-        learned_at: primaryContent?.learned_at || null,
-        last_revision: primaryContent?.last_revision || null,
+        revision_stage: course.revision_stage || null,
+        revision_completed: course.revision_completed || null,
+        learned_at: course.learned_at || null,
+        last_revision: course.last_revision || null,
         computedIsDue: revisionStatus.isDue,
         revisionStatus
       });
@@ -97,7 +99,7 @@ router.get("/get-courses/:uid", async (req, res) => {
         ...course,
         course_content: courseContent,
         revision_status: revisionStatus,
-        revision_source: primaryContent ? "course_content" : "course"
+        revision_source: "course"
       };
     });
 
@@ -231,22 +233,19 @@ router.post("/save-video", async (req, res) => {
 router.post("/course/:courseId/revision/complete", async (req, res) => {
   try {
     const { courseId } = req.params;
-    const { contentId, stage, score, total } = req.body || {};
+    const { stage, score, total } = req.body || {};
 
-    const targetContentId = contentId || null;
-    if (!targetContentId) {
-      return res.status(400).json({ error: "Missing contentId" });
-    }
-
-    const { data: existingContent, error: fetchError } = await supabase
-      .from("course_content")
-      .select("id, course_id, revision_stage, revision_completed, next_revision, learned_at, last_revision")
-      .eq("id", targetContentId)
+    const { data: existingCourse, error: fetchError } = await supabase
+      .from("courses")
+      .select("id, revision_stage, revision_completed, next_revision, learned_at, last_revision")
+      .eq("id", courseId)
       .single();
 
-    if (fetchError) return res.status(400).json({ error: fetchError.message });
+    if (fetchError || !existingCourse) {
+      return res.status(400).json({ error: fetchError ? fetchError.message : "Course not found" });
+    }
 
-    const currentStage = Number(existingContent?.revision_stage || 0);
+    const currentStage = Number(existingCourse.revision_stage || 0);
 
     let passes = true;
     if (score !== undefined && total !== undefined && total > 0) {
@@ -261,7 +260,7 @@ router.post("/course/:courseId/revision/complete", async (req, res) => {
     if (passes) {
       nextStage = Number(stage || currentStage + 1);
       isFinalStage = nextStage >= 3;
-      nextRevisionDate = isFinalStage ? null : calculateNextRevisionDate(existingContent?.learned_at || new Date().toISOString(), nextStage, new Date());
+      nextRevisionDate = isFinalStage ? null : calculateNextRevisionDate(existingCourse.learned_at || new Date().toISOString(), nextStage, new Date());
     } else {
       nextStage = currentStage;
       isFinalStage = false;
@@ -273,28 +272,142 @@ router.post("/course/:courseId/revision/complete", async (req, res) => {
       revision_stage: isFinalStage ? 3 : nextStage,
       next_revision: nextRevisionDate,
       last_revision: new Date().toISOString(),
-      learned_at: existingContent?.learned_at || new Date().toISOString()
+      learned_at: existingCourse.learned_at || new Date().toISOString()
     };
 
-    const { data, error } = await supabase
-      .from("course_content")
+    const { data: updatedCourse, error: updateErr } = await supabase
+      .from("courses")
       .update(updatePayload)
-      .eq("id", targetContentId)
+      .eq("id", courseId)
       .select("*")
       .single();
 
-    if (error) return res.status(400).json({ error: error.message });
+    if (updateErr) return res.status(400).json({ error: updateErr.message });
 
     res.json({
       message: "Revision updated successfully",
       course: {
         id: courseId,
-        contentId: data.id,
-        revision_status: getRevisionStatus(data, new Date())
+        revision_status: getRevisionStatus(updatedCourse, new Date())
       }
     });
   } catch (err) {
     console.error("❌ Revision completion error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+router.post("/course/:courseId/revision/initialize", async (req, res) => {
+  try {
+    const { courseId } = req.params;
+    
+    // Fetch all videos for this course
+    const { data: allContent, error: allErr } = await supabase
+      .from("course_content")
+      .select("*")
+      .eq("course_id", courseId);
+
+    if (allErr || !allContent || allContent.length === 0) {
+      return res.status(400).json({ error: "No content found for this course" });
+    }
+
+    // Combine notes
+    const notesList = allContent
+      .map(c => c.notes)
+      .filter(n => n && n.trim().length > 0 && n !== "[]" && n !== "null");
+
+    if (notesList.length === 0) {
+      return res.status(400).json({ error: "No notes found to consolidate" });
+    }
+
+    const { data: course, error: courseErr } = await supabase
+      .from("courses")
+      .select("*")
+      .eq("id", courseId)
+      .single();
+
+    if (courseErr || !course) {
+      return res.status(400).json({ error: "Course not found" });
+    }
+
+    // Call Gemini to consolidate notes using gemini-2.5-flash
+    const combinedRawNotes = notesList.join("\n\n---\n\n");
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+
+    console.log(`🤖 Lazy consolidating notes for course: ${courseId}`);
+    const summarizePrompt = `
+      You are an expert educator.
+      The following is a list of study notes from different lessons/parts of the course "${course.concept}".
+      Please combine, consolidate, and shorten/summarize them into a single set of clear, professional, well-structured, and highly comprehensive revision notes.
+      Use Markdown headings, bullet points, and code blocks (if applicable) to make it readable and elegant.
+      Make sure it is concise but covers all key concepts, formulas, examples, and definitions.
+      
+      STUDY NOTES TO COMBINE AND SUMMARIZE:
+      ${combinedRawNotes}
+    `;
+
+    const summarizeResult = await model.generateContent(summarizePrompt);
+    const summarizedNotes = summarizeResult.response.text();
+
+    // Call Gemini to generate revision quiz
+    const quizPrompt = `
+      You are an expert educator. Based ONLY on the following summarized revision notes for the course "${course.concept}", generate exactly 10 multiple-choice questions (MCQs) for the revision.
+      
+      CRITICAL RULES:
+      1. ONLY use information present in the notes.
+      2. If the topic is mathematical or aptitude-based, generate numerical problems based on the examples in the notes.
+      3. Provide 4 options for each question.
+      4. Include a detailed "explanation" for the correct answer.
+      5. Format the output as a PURE JSON array of objects (no markdown blocks around it, no wrapper tags, just the array).
+      
+      JSON STRUCTURE:
+      [
+        {
+          "id": 1,
+          "question": "Question text?",
+          "options": ["Option A", "Option B", "Option C", "Option D"],
+          "correctAnswer": 0,
+          "explanation": "Explanation details here..."
+        }
+      ]
+
+      SUMMARIZED REVISION NOTES:
+      ${summarizedNotes}
+    `;
+
+    const quizResult = await model.generateContent(quizPrompt);
+    const rawQuizText = quizResult.response.text();
+    let cleanedQuizText = rawQuizText.trim();
+    if (cleanedQuizText.startsWith("```")) {
+      cleanedQuizText = cleanedQuizText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+    }
+
+    // Save back to courses table
+    const now = new Date();
+    const scheduleDate = new Date();
+    const nextRevision = course.next_revision || scheduleDate.toISOString();
+
+    const { data: updatedCourse, error: updateError } = await supabase
+      .from("courses")
+      .update({
+        revision_notes: summarizedNotes,
+        revision_quiz: cleanedQuizText,
+        revision_stage: course.revision_stage || 1,
+        revision_completed: false,
+        next_revision: nextRevision,
+        learned_at: course.learned_at || now.toISOString()
+      })
+      .eq("id", courseId)
+      .select("*")
+      .single();
+
+    if (updateError) {
+      return res.status(400).json({ error: updateError.message });
+    }
+
+    res.json({ course: updatedCourse });
+  } catch (err) {
+    console.error("❌ Lazy initialization error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
