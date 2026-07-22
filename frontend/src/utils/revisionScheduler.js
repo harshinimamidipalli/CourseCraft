@@ -27,11 +27,11 @@ export function getRevisionStatus(course = {}, now = new Date()) {
   const revisionCompleted = normalizeBoolean(course?.revision_completed);
   const stage = Number(course?.revision_stage || 0);
 
-  if (revisionCompleted || stage >= 3) {
+  if (revisionCompleted || stage >= 4) {
     return {
       completed: true,
       isDue: false,
-      stage: 3,
+      stage: 4,
       dayLabel: 'Completed',
       title: 'You will never forget me!',
       description: "Congratulations!\n\nYou've completed the complete\n1-3-7 revision cycle."
@@ -52,11 +52,15 @@ export function getRevisionStatus(course = {}, now = new Date()) {
   const isDue = nextRevision <= currentTime;
   const normalizedStage = stage || 1;
 
-  let dayLabel = 'Day 3';
-  let title = 'Day 3';
-  let description = "Let's strengthen this concept!";
+  let dayLabel = 'Day 1';
+  let title = 'Day 1';
+  let description = "First revision cycle: Let's test your memory.";
 
   if (normalizedStage === 2) {
+    dayLabel = 'Day 3';
+    title = 'Day 3';
+    description = "Second revision cycle: Let's strengthen this concept.";
+  } else if (normalizedStage === 3) {
     dayLabel = 'Day 7';
     title = 'Final Revision';
     description = 'One last revision before I stay with you forever.';

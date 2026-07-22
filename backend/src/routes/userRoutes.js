@@ -286,7 +286,7 @@ router.post("/course/:courseId/revision/complete", async (req, res) => {
 
     if (passes) {
       nextStage = Number(stage || currentStage + 1);
-      isFinalStage = nextStage >= 3;
+      isFinalStage = nextStage >= 4;
       nextRevisionDate = isFinalStage ? null : calculateNextRevisionDate(existingCourse.learned_at || new Date().toISOString(), nextStage, new Date());
     } else {
       nextStage = currentStage;
@@ -296,7 +296,7 @@ router.post("/course/:courseId/revision/complete", async (req, res) => {
 
     const updatePayload = {
       revision_completed: isFinalStage,
-      revision_stage: isFinalStage ? 3 : nextStage,
+      revision_stage: isFinalStage ? 4 : nextStage,
       next_revision: nextRevisionDate,
       last_revision: new Date().toISOString(),
       learned_at: existingCourse.learned_at || new Date().toISOString()
@@ -412,6 +412,7 @@ router.post("/course/:courseId/revision/initialize", async (req, res) => {
     // Save back to courses table
     const now = new Date();
     const scheduleDate = new Date();
+    scheduleDate.setDate(now.getDate() + 1); // 1 day from now (Day 1 revision)
     const nextRevision = course.next_revision || scheduleDate.toISOString();
 
     const { data: updatedCourse, error: updateError } = await supabase

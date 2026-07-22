@@ -70,7 +70,7 @@ const CompletionScreen = ({
             padding: '0 10%'
           }}>
             {[1, 2, 3].map((stepValue) => {
-              const filled = journeyFilled >= stepValue;
+              const filled = journeyFilled > stepValue;
               return (
                 <div key={stepValue} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                   <div style={{

@@ -118,16 +118,16 @@ const Dashboard = () => {
               const revisionStatus = course.revision_status || getRevisionStatus(course);
               const isRevisionDue = revisionStatus.isDue && !revisionStatus.completed;
               const isCompleted = revisionStatus.completed;
-              const accentColor = isCompleted ? "#0B3954" : isRevisionDue ? (revisionStatus.dayLabel === "Day 3" ? "#2E79B7" : revisionStatus.dayLabel === "Day 7" ? "#0B3954" : "#4F8FC0") : "#0B3954";
+              const accentColor = isCompleted ? "#0B3954" : isRevisionDue ? (revisionStatus.dayLabel === "Day 1" ? "#4F8FC0" : revisionStatus.dayLabel === "Day 3" ? "#2E79B7" : "#0B3954") : "#0B3954";
               const accentSoft = isCompleted ? "rgba(11,57,84,0.08)" : isRevisionDue ? "rgba(79,143,192,0.12)" : "rgba(11,57,84,0.08)";
               const accentBorder = isCompleted ? "rgba(11,57,84,0.24)" : isRevisionDue ? "rgba(79,143,192,0.24)" : "rgba(199,221,240,0.9)";
-              const badgeText = isCompleted ? "MASTERED" : isRevisionDue ? (revisionStatus.dayLabel === "Day 3" ? "DAY 3" : "DAY 7") : "LEARNING";
+              const badgeText = isCompleted ? "MASTERED" : isRevisionDue ? (revisionStatus.dayLabel === "Day 1" ? "DAY 1" : revisionStatus.dayLabel === "Day 3" ? "DAY 3" : "DAY 7") : "LEARNING";
               const reminderText = isCompleted 
                 ? "Mission accomplished. This one is yours forever." 
                 : isRevisionDue 
-                  ? (revisionStatus.dayLabel === "Day 3" ? "3rd day review pending" : "7th day review pending")
+                  ? (revisionStatus.dayLabel === "Day 1" ? "1st day review pending" : revisionStatus.dayLabel === "Day 3" ? "3rd day review pending" : "7th day review pending")
                   : "Your next review is waiting.";
-              const journeyFilled = isCompleted ? 3 : revisionStatus.stage >= 3 ? 3 : revisionStatus.stage >= 2 ? 2 : revisionStatus.stage >= 1 ? 1 : 0;
+              const journeyFilled = isCompleted ? 3 : Math.max(0, revisionStatus.stage - 1);
               const buttonLabel = isCompleted ? "Completed" : "▶ Start Revision";
               const showConfetti = isCompleted && celebratedCourseId === course.id;
 
@@ -228,7 +228,7 @@ const Dashboard = () => {
                         >
                           <span style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                             <span style={{ color: "#ef4444" }}>●</span>
-                            {revisionStatus.stage === 2 ? "7th day review pending" : "3rd day review pending"}
+                            {revisionStatus.stage === 1 ? "1st day review pending" : revisionStatus.stage === 2 ? "3rd day review pending" : "7th day review pending"}
                           </span>
                         </div>
                       )}
@@ -280,7 +280,7 @@ const Dashboard = () => {
                               position: "absolute",
                               top: "4px",
                               left: "12%",
-                              width: isCompleted || revisionStatus.stage >= 3 ? "76%" : revisionStatus.stage === 2 ? "38%" : "0%",
+                              width: isCompleted || revisionStatus.stage >= 4 ? "76%" : revisionStatus.stage === 3 ? "38%" : "0%",
                               height: "2px",
                               background: "#1F5F8B",
                               zIndex: 2,
@@ -296,7 +296,7 @@ const Dashboard = () => {
                               padding: "0 10%"
                             }}>
                               {[1, 2, 3].map((step) => {
-                                const filled = isCompleted || revisionStatus.stage >= step;
+                                const filled = isCompleted || revisionStatus.stage > step;
                                 return (
                                   <div key={step} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                                     <div style={{

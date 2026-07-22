@@ -31,11 +31,11 @@ function getRevisionStatus(course = {}, now = new Date()) {
   const revisionCompleted = normalizeBoolean(course?.revision_completed);
   const stage = Number(course?.revision_stage || 0);
 
-  if (revisionCompleted || stage >= 3) {
+  if (revisionCompleted || stage >= 4) {
     return {
       completed: true,
       isDue: false,
-      stage: 3,
+      stage: 4,
       dayLabel: 'Completed',
       title: 'You will never forget me!',
       description: 'Congratulations!\n\nYou\'ve completed the complete\n1-3-7 revision cycle.'
@@ -56,11 +56,15 @@ function getRevisionStatus(course = {}, now = new Date()) {
   const isDue = nextRevision <= currentTime;
   const normalizedStage = stage || 1;
 
-  let dayLabel = 'Day 3';
-  let title = 'Day 3';
-  let description = "Let's strengthen this concept!";
+  let dayLabel = 'Day 1';
+  let title = 'Day 1';
+  let description = "First revision cycle: Let's test your memory.";
 
   if (normalizedStage === 2) {
+    dayLabel = 'Day 3';
+    title = 'Day 3';
+    description = "Second revision cycle: Let's strengthen this concept.";
+  } else if (normalizedStage === 3) {
     dayLabel = 'Day 7';
     title = 'Final Revision';
     description = 'One last revision before I stay with you forever.';
@@ -95,8 +99,8 @@ function calculateNextRevisionDate(learnedAt, stage, lastCompletedDate = new Dat
   const now = parseDate(lastCompletedDate) || new Date();
   
   const targetDays = {
-    1: 3, // Stage 1 -> Day 3 revision (3 days from learnedAt)
-    2: 7  // Stage 2 -> Day 7 revision (7 days from learnedAt)
+    2: 3, // Stage 2 -> Day 3 revision (3 days from learnedAt)
+    3: 7  // Stage 3 -> Day 7 revision (7 days from learnedAt)
   };
 
   const offset = targetDays[stage];
@@ -241,7 +245,7 @@ async function checkAndInitializeRevisionSchedule(supabase, contentId) {
     // 6. Save back to courses table
     const now = new Date();
     const scheduleDate = new Date();
-    scheduleDate.setDate(now.getDate() + 3); // 3 days from completion
+    scheduleDate.setDate(now.getDate() + 1); // 1 day from completion (Day 1 revision)
 
     const { error: updateError } = await supabase
       .from("courses")
