@@ -83,7 +83,7 @@ const CompletionScreen = ({
                     transition: 'background-color 0.3s ease'
                   }} />
                   <span style={{ fontSize: '11px', color: '#5F7285', fontWeight: '600' }}>
-                    d{stepValue}
+                    {stepValue === 1 ? 'd1' : stepValue === 2 ? 'd3' : 'd7'}
                   </span>
                 </div>
               );

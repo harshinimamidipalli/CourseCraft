@@ -122,11 +122,21 @@ const Dashboard = () => {
               const accentSoft = isCompleted ? "rgba(11,57,84,0.08)" : isRevisionDue ? "rgba(79,143,192,0.12)" : "rgba(11,57,84,0.08)";
               const accentBorder = isCompleted ? "rgba(11,57,84,0.24)" : isRevisionDue ? "rgba(79,143,192,0.24)" : "rgba(199,221,240,0.9)";
               const badgeText = isCompleted ? "MASTERED" : isRevisionDue ? (revisionStatus.dayLabel === "Day 1" ? "DAY 1" : revisionStatus.dayLabel === "Day 3" ? "DAY 3" : "DAY 7") : "LEARNING";
-              const reminderText = isCompleted 
-                ? "Mission accomplished. This one is yours forever." 
-                : isRevisionDue 
-                  ? (revisionStatus.dayLabel === "Day 1" ? "1st day review pending" : revisionStatus.dayLabel === "Day 3" ? "3rd day review pending" : "7th day review pending")
-                  : "Your next review is waiting.";
+              let reminderText = "";
+              if (isCompleted) {
+                reminderText = "Congratulations! You have mastered this course.";
+              } else if (isRevisionDue) {
+                reminderText = `${revisionStatus.dayLabel} revision is due now.`;
+              } else if (course.next_revision) {
+                const dateStr = new Date(course.next_revision).toLocaleDateString(undefined, {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric"
+                });
+                reminderText = `Next revision: ${dateStr}`;
+              } else {
+                reminderText = "Complete all parts to start revision.";
+              }
               const journeyFilled = isCompleted ? 3 : Math.max(0, revisionStatus.stage - 1);
               const buttonLabel = isCompleted ? "Completed" : "▶ Start Revision";
               const showConfetti = isCompleted && celebratedCourseId === course.id;
@@ -252,12 +262,10 @@ const Dashboard = () => {
                         {badgeText}
                       </div>
                     </div>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
                       <div style={{ fontSize: "14px", color: "#0B3954", fontWeight: "600", lineHeight: 1.45 }}>
-                        <span style={{ marginRight: "6px" }}>🧠</span>
-                        {revisionStatus.dayLabel ? `${revisionStatus.dayLabel} • ${reminderText}` : reminderText}
+                        {reminderText}
                       </div>
-                      <div style={{ fontSize: "13px", color: "#5F7285" }}>⏱ 5 minute revision</div>
                     </div>
                     <div style={{ marginTop: "4px", paddingTop: "12px", borderTop: "1px solid #EAF4FC" }}>
                       <div style={{ fontSize: "13px", color: "#5F7285", fontWeight: "600", marginBottom: "12px" }}>{videos.length} {t.videosGenerated}</div>
@@ -309,7 +317,7 @@ const Dashboard = () => {
                                       transition: "background-color 0.3s ease"
                                     }} />
                                     <span style={{ fontSize: "11px", color: "#5F7285", fontWeight: "600" }}>
-                                      d{step}
+                                      {step === 1 ? "d1" : step === 2 ? "d3" : "d7"}
                                     </span>
                                   </div>
                                 );

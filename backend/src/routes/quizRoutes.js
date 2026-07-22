@@ -29,8 +29,49 @@ router.post("/quiz/generate", async (req, res) => {
         return res.json({ quiz: JSON.parse(courseData.revision_quiz) });
       }
 
-      // Generate a revision quiz with 10 questions based on consolidated notes
-      const quiz = await generateQuiz(courseData.concept || concept || "Revision", duration_sec || 600, null, courseData.revision_notes);
+      // Fetch all content items for this course to compute total duration and find today's questions to avoid repeating
+      const { data: allContent } = await supabase
+        .from("course_content")
+        .select("id, duration_sec, quiz_history")
+        .eq("course_id", courseId);
+
+      const totalDurationSec = (allContent || []).reduce((sum, item) => sum + Number(item.duration_sec || 0), 0);
+      const avoidQuestions = [];
+      const todayStr = new Date().toISOString().split("T")[0];
+
+      (allContent || []).forEach(contentItem => {
+        if (contentItem.quiz_history) {
+          try {
+            const history = typeof contentItem.quiz_history === "string" 
+              ? JSON.parse(contentItem.quiz_history) 
+              : contentItem.quiz_history;
+            
+            (history || []).forEach(attempt => {
+              if (attempt.timestamp && attempt.timestamp.startsWith(todayStr) && attempt.quiz) {
+                const attemptQuiz = typeof attempt.quiz === "string" ? JSON.parse(attempt.quiz) : attempt.quiz;
+                (attemptQuiz || []).forEach(q => {
+                  if (q.question) {
+                    avoidQuestions.push(q.question);
+                  }
+                });
+              }
+            });
+          } catch (err) {
+            console.warn("Could not parse quiz history for item:", contentItem.id, err);
+          }
+        }
+      });
+
+      console.log(`🔎 Course revision quiz requested. Total duration: ${totalDurationSec}s. Today's questions to avoid:`, avoidQuestions.length);
+
+      // Generate a revision quiz based on consolidated notes, duration and avoiding duplicates
+      const quiz = await generateQuiz(
+        courseData.concept || concept || "Revision",
+        totalDurationSec || 600,
+        null,
+        courseData.revision_notes,
+        avoidQuestions
+      );
 
       // Save to courses table
       const { error: updateError } = await supabase

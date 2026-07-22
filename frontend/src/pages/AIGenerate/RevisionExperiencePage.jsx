@@ -32,6 +32,7 @@ export default function RevisionExperiencePage() {
   const [feedbackSummary, setFeedbackSummary] = useState(null);
   const [revisionFinalized, setRevisionFinalized] = useState(false);
   const [finalStatus, setFinalStatus] = useState(null);
+  const [submittingResults, setSubmittingResults] = useState(false);
 
   useEffect(() => {
     fetchRevisionContent();
@@ -125,6 +126,8 @@ export default function RevisionExperiencePage() {
   };
 
   const submitRevisionResults = async () => {
+    if (submittingResults) return;
+    setSubmittingResults(true);
     try {
       const finalScore = score + (selectedOption === newQuiz[currentQuestionIndex].correctAnswer ? 1 : 0);
       const percent = Math.round((finalScore / newQuiz.length) * 100);
@@ -148,9 +151,27 @@ export default function RevisionExperiencePage() {
       });
 
       const repVideo = course.course_content?.[0] || activeVideo;
+      let prevScorePercent = 0;
+      if (repVideo?.quiz_history) {
+        try {
+          const history = typeof repVideo.quiz_history === 'string' 
+            ? JSON.parse(repVideo.quiz_history) 
+            : repVideo.quiz_history;
+          const revAttempts = (history || []).filter(h => h.type === "Revision");
+          if (revAttempts.length > 0) {
+            prevScorePercent = Math.round(revAttempts[revAttempts.length - 1].score);
+          } else {
+            prevScorePercent = repVideo.last_score ? Math.round((repVideo.last_score / (repVideo.quiz ? JSON.parse(repVideo.quiz).length : 10)) * 100) : 0;
+          }
+        } catch (e) {
+          console.warn(e);
+          prevScorePercent = repVideo.last_score ? Math.round((repVideo.last_score / (repVideo.quiz ? JSON.parse(repVideo.quiz).length : 10)) * 100) : 0;
+        }
+      }
+
       setFeedbackSummary({
         percent,
-        previousScore: repVideo.last_score ? Math.round((repVideo.last_score / (repVideo.quiz ? JSON.parse(repVideo.quiz).length : 10)) * 100) : 0
+        previousScore: prevScorePercent
       });
       
       setFinalStatus(revRes.data.course.revision_status);
@@ -162,6 +183,8 @@ export default function RevisionExperiencePage() {
     } catch (err) {
       console.error(err);
       alert("Error saving revision results.");
+    } finally {
+      setSubmittingResults(false);
     }
   };
 
@@ -196,7 +219,34 @@ export default function RevisionExperiencePage() {
   }
 
   const allVideos = course.course_content || [];
-  const previousQuiz = parseQuiz(course.course_content?.[0]?.quiz || activeVideo.quiz);
+  
+  let previousQuiz = [];
+  const representativeVideo = course.course_content?.[0] || activeVideo;
+  if (representativeVideo?.quiz_history) {
+    try {
+      const history = typeof representativeVideo.quiz_history === 'string' 
+        ? JSON.parse(representativeVideo.quiz_history) 
+        : representativeVideo.quiz_history;
+      
+      const revAttempts = (history || []).filter(h => h.type === "Revision" && h.quiz);
+      if (revAttempts.length > 0) {
+        const lastAttempt = revAttempts[revAttempts.length - 1];
+        previousQuiz = typeof lastAttempt.quiz === 'string' 
+          ? JSON.parse(lastAttempt.quiz) 
+          : lastAttempt.quiz;
+      }
+    } catch(e) {
+      console.warn("Error parsing quiz history for previous quiz:", e);
+    }
+  }
+
+  if (previousQuiz.length === 0 && course.revision_quiz) {
+    previousQuiz = parseQuiz(course.revision_quiz);
+  }
+
+  if (previousQuiz.length === 0) {
+    previousQuiz = parseQuiz(course.course_content?.[0]?.quiz || activeVideo.quiz);
+  }
 
   return (
     <div style={{ minHeight: "100vh", background: "#f1f5f9", fontFamily: "'Inter', sans-serif" }}>
@@ -425,9 +475,10 @@ export default function RevisionExperiencePage() {
                         </div>
                         <button 
                           onClick={handleNextQuestion}
-                          style={{ width: "100%", padding: "18px", marginTop: "24px", background: "#0f172a", color: "white", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer" }}
+                          disabled={submittingResults}
+                          style={{ width: "100%", padding: "18px", marginTop: "24px", background: submittingResults ? "#cbd5e1" : "#0f172a", color: "white", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: submittingResults ? "not-allowed" : "pointer" }}
                         >
-                          {currentQuestionIndex < newQuiz.length - 1 ? "Next Question" : "Submit Revision"}
+                          {submittingResults ? "SUBMITTING..." : (currentQuestionIndex < newQuiz.length - 1 ? "Next Question" : "Submit Revision")}
                         </button>
                       </div>
                     )}

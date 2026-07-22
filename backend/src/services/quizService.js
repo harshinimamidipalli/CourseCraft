@@ -12,10 +12,21 @@ if (!quizKey || quizKey === "" || quizKey.includes("YOUR_GEMINI")) {
 const genAI = new GoogleGenerativeAI(geminiKey || "fake_key");
 const quizAI = new GoogleGenerativeAI(quizKey || "fake_key");
 
+async function retryWithDelay(fn, retries = 2, delayMs = 1000) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (retries <= 0) throw err;
+    console.warn(`⚠️ Gemini API call failed: ${err.message}. Retrying in ${delayMs}ms... (${retries} retries left)`);
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+    return retryWithDelay(fn, retries - 1, delayMs);
+  }
+}
+
 /**
  * Generate a quiz based on duration, concept and videoId.
  */
-async function generateQuiz(concept, durationSec, videoId, notes = null) {
+async function generateQuiz(concept, durationSec, videoId, notes = null, avoidQuestions = []) {
   // Clean up the concept title (it might be a long YouTube title)
   const cleanConcept = concept.split("|")[0].split("-")[0].trim();
   
@@ -24,8 +35,9 @@ async function generateQuiz(concept, durationSec, videoId, notes = null) {
   
   if (durationMin <= 10) numQuestions = 2;
   else if (durationMin <= 20) numQuestions = 5;
-  else if (durationMin <= 40) numQuestions = 7;
-  else numQuestions = 10;
+  else if (durationMin <= 45) numQuestions = 10;
+  else if (durationMin <= 90) numQuestions = 15;
+  else numQuestions = 20;
 
   console.log(`📝 Starting quiz generation for: "${cleanConcept}" (${numQuestions} questions)`);
   console.log(`🎥 Video ID: ${videoId || "MISSING"}`);
@@ -39,11 +51,13 @@ async function generateQuiz(concept, durationSec, videoId, notes = null) {
   
   if (hasKey) {
     try {
-      console.log("🤖 Calling Gemini AI for quiz generation...");
-      return await generateAIQuiz(cleanConcept, transcript, numQuestions, videoId, notes);
+      console.log("🤖 Calling Gemini AI for quiz generation (with retries)...");
+      return await retryWithDelay(() => 
+        generateAIQuiz(cleanConcept, transcript, numQuestions, videoId, notes, avoidQuestions)
+      );
     } catch (err) {
-      console.error("❌ AI Quiz Generation Failed:", err.message);
-      console.log("🔄 Falling back to smart mock generator...");
+      console.error("❌ AI Quiz Generation Failed after retries:", err.message);
+      throw err; // Throw error to frontend so the user can retry, preventing generic mock questions
     }
   } else {
     console.log("⚠️ Gemini API key is not configured.");
@@ -56,12 +70,20 @@ async function generateQuiz(concept, durationSec, videoId, notes = null) {
 /**
  * Calls Gemini to generate quiz from notes, transcript or search grounding
  */
-async function generateAIQuiz(concept, transcript, count, videoId, notes = null) {
+async function generateAIQuiz(concept, transcript, count, videoId, notes = null, avoidQuestions = []) {
   // If we have notes, we don't need search grounding. This saves quota.
   const model = quizAI.getGenerativeModel({ 
     model: "gemini-2.5-flash",
     tools: notes ? [] : [{ googleSearch: {} }] 
   });
+
+  let avoidSection = "";
+  if (avoidQuestions && avoidQuestions.length > 0) {
+    avoidSection = `
+      CRITICAL RULE: DO NOT generate any of the following questions or questions very similar to them (they have already been asked in previous attempts):
+      ${avoidQuestions.map((q, idx) => `${idx + 1}. "${q}"`).join("\n")}
+    `;
+  }
 
   let prompt = "";
   
@@ -76,6 +98,7 @@ async function generateAIQuiz(concept, transcript, count, videoId, notes = null)
       4. Include a detailed "explanation" for the correct answer.
       5. DO NOT mention phrases like "as per the notes", "according to the transcript", or "in the notes". Present the questions naturally as if they are part of a professional exam.
       6. Format the output as a PURE JSON array of objects.
+      ${avoidSection}
       
       JSON STRUCTURE:
       [
@@ -101,6 +124,7 @@ async function generateAIQuiz(concept, transcript, count, videoId, notes = null)
       3. Include a detailed "explanation" for the correct answer.
       4. DO NOT mention phrases like "as per the transcript", "according to the lesson", or "in the video". Present the questions naturally.
       5. Format the output as a PURE JSON array of objects.
+      ${avoidSection}
       
       JSON STRUCTURE:
       [
@@ -127,6 +151,7 @@ async function generateAIQuiz(concept, transcript, count, videoId, notes = null)
       3. Include a detailed "explanation" for the correct answer.
       4. DO NOT mention phrases like "based on my search", "according to the topic", or "in the notes". Present the questions naturally as a teacher would.
       5. Format the output as a PURE JSON array of objects.
+      ${avoidSection}
       
       JSON STRUCTURE:
       [
@@ -151,7 +176,7 @@ async function generateAIQuiz(concept, transcript, count, videoId, notes = null)
   } catch (err) {
     if (err.message.includes("429") || err.message.includes("quota")) {
       console.log("🔄 Quiz search grounding quota hit. Falling back to internal knowledge...");
-      const basicModel = quizAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+      const basicModel = quizAI.getGenerativeModel({ model: "gemini-2.5-flash" });
       const basicResult = await basicModel.generateContent(prompt.replace("Use your search grounding tools or internal knowledge", "Use your internal knowledge"));
       const basicText = (await basicResult.response).text();
       const cleanJson = basicText.replace(/```json/g, "").replace(/```/g, "").trim();

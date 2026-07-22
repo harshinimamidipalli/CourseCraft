@@ -72,6 +72,7 @@ export function getRevisionStatus(course = {}, now = new Date()) {
     stage: normalizedStage,
     dayLabel,
     title,
-    description
+    description,
+    nextRevisionDate: course?.next_revision
   };
 }

@@ -76,7 +76,8 @@ function getRevisionStatus(course = {}, now = new Date()) {
     stage: normalizedStage,
     dayLabel,
     title,
-    description
+    description,
+    nextRevisionDate: course?.next_revision
   };
 }
 
@@ -197,7 +198,8 @@ async function checkAndInitializeRevisionSchedule(supabase, contentId) {
     const summarizePrompt = `
       You are an expert educator.
       The following is a list of study notes from different lessons/parts of the course "${course.concept}".
-      Please combine, consolidate, and shorten/summarize them into a single set of clear, professional, well-structured, and highly comprehensive revision notes.
+      Please combine, consolidate, and shorten/summarize them into a single set of clear, professional, well-structured, and medium-length revision notes.
+      Do not make the output too long (keep it medium-length).
       Use Markdown headings, bullet points, and code blocks (if applicable) to make it readable and elegant.
       Make sure it is concise but covers all key concepts, formulas, examples, and definitions.
       
@@ -209,9 +211,21 @@ async function checkAndInitializeRevisionSchedule(supabase, contentId) {
     const summarizedNotes = summarizeResult.response.text();
     console.log(`📝 Generated consolidated revision notes (${summarizedNotes.length} chars)`);
 
+    // Calculate dynamic quiz count based on total duration of all parts (max 20 questions)
+    const totalDurationSec = allContent.reduce((sum, item) => sum + Number(item.duration_sec || 0), 0);
+    const durationMin = totalDurationSec / 60;
+    let numQuestions = 5;
+    if (durationMin <= 10) numQuestions = 2;
+    else if (durationMin <= 20) numQuestions = 5;
+    else if (durationMin <= 45) numQuestions = 10;
+    else if (durationMin <= 90) numQuestions = 15;
+    else numQuestions = 20;
+
+    console.log(`📝 Revision scheduler calculated ${numQuestions} questions for total duration ${durationMin.toFixed(1)} mins`);
+
     // B. Call Gemini to generate a quiz from the consolidated notes
     const quizPrompt = `
-      You are an expert educator. Based ONLY on the following summarized revision notes for the course "${course.concept}", generate exactly 10 multiple-choice questions (MCQs) for the revision.
+      You are an expert educator. Based ONLY on the following summarized revision notes for the course "${course.concept}", generate exactly ${numQuestions} multiple-choice questions (MCQs) for the revision.
       
       CRITICAL RULES:
       1. ONLY use information present in the notes.
