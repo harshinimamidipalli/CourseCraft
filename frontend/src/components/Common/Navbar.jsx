@@ -2,7 +2,11 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { auth } from "../../config/firebase";
 import { useTheme } from "../../context/ThemeContext";
+<<<<<<< HEAD
 import { translations, SUPPORTED_LANGUAGES } from "../../utils/translations";
+=======
+import { translations } from "../../utils/translations";
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 import axios from "axios";
 import Logo from "./Logo";
 
@@ -12,7 +16,11 @@ const Navbar = ({ activePage = "" }) => {
   const [userData, setUserData] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
+<<<<<<< HEAD
   const { language, setLanguage } = useTheme();
+=======
+  const { language } = useTheme();
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const t = translations[language];
 
   useEffect(() => {
@@ -74,6 +82,7 @@ const Navbar = ({ activePage = "" }) => {
             );
           })}
 
+<<<<<<< HEAD
           {/* LANGUAGE SELECTOR */}
           <div style={{ position: "relative" }}>
             <select
@@ -104,6 +113,8 @@ const Navbar = ({ activePage = "" }) => {
             </select>
           </div>
 
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
           <div style={{ position: "relative", marginLeft: "12px" }}>
             <div 
               onClick={() => setOpen(!open)} 

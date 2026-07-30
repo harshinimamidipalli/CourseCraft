@@ -344,8 +344,15 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
     try {
         let videos = [];
 
+<<<<<<< HEAD
         let ytDuration = "medium";
         if (preferences.duration === "long" || preferences.duration === "xlarge") ytDuration = "long";
+=======
+        let ytDuration = "any";
+        if (preferences.duration === "short") ytDuration = "short";
+        else if (preferences.duration === "medium") ytDuration = "medium";
+        else if (preferences.duration === "long" || preferences.duration === "xlarge") ytDuration = "long";
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
         const typeQuery = preferences.type ? ` ${preferences.type}` : "";
         const feedbackQuery = (preferences.feedback && preferences.feedback.length < 60) ? ` ${preferences.feedback}` : "";
@@ -402,20 +409,33 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
          * STEP 1: YOUTUBE API
          */
         try {
+<<<<<<< HEAD
             const searchQuery = `${concept}${typeQuery}${feedbackQuery}${channelQuery}${langQuery}${styleQuery}${aiKeywords} course tutorial lecture`;
+=======
+            const searchQuery = `${concept}${typeQuery}${feedbackQuery}${channelQuery}${langQuery}${styleQuery}${aiKeywords} tutorial explained lecture`;
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             console.log("🔍 Full YouTube Search Query:", searchQuery);
 
             const res = await axios.get(
                 "https://www.googleapis.com/youtube/v3/search",
                 {
+<<<<<<< HEAD
                     timeout: 8000,
+=======
+                    timeout: 5000,
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                     params: {
                         part: "snippet",
                         q: searchQuery,
                         type: "video",
+<<<<<<< HEAD
                         maxResults: 50,
                         videoDuration: ytDuration,
                         relevanceLanguage: "en",
+=======
+                        maxResults: 25,
+                        videoDuration: ytDuration,
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                         key: YOUTUBE_API_KEY,
                     },
                 }
@@ -463,6 +483,7 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
                     duration: statsMap[v.videoId]?.duration || 0,
                     duration_sec: statsMap[v.videoId]?.duration || 0
                 }));
+<<<<<<< HEAD
 
                 // Remove shorts (videos under 120 seconds)
                 const before = videos.length;
@@ -470,6 +491,8 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
                 if (videos.length < before) {
                     console.log(`🗑️ Removed ${before - videos.length} shorts (under 120s)`);
                 }
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             }
         } catch (e) {
             console.error("Youtube search error", e);
@@ -648,7 +671,10 @@ async function generateNotes(videoId, concept) {
         3. Organize with bullet points and numbered lists for clarity.
         4. End with a "Key Takeaways" section.
         5. Be detailed, accurate, and easy to read.
+<<<<<<< HEAD
         6. Use your own words — paraphrase everything. Do NOT reproduce content verbatim from any source.
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
     `;
 
     try {
@@ -679,7 +705,11 @@ async function generateNotes(videoId, concept) {
             tools: [{ googleSearch: {} }]
         });
         const prompt = `
+<<<<<<< HEAD
             You are an expert educational AI assistant. You MUST paraphrase everything in your own words.
+=======
+            You are an expert educational AI assistant.
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             The user is studying from a YouTube video:
             - Title: "${concept}"
             - URL: https://www.youtube.com/watch?v=${videoId}
@@ -697,11 +727,18 @@ async function generateNotes(videoId, concept) {
             const result = await modelWithSearch.generateContent(prompt);
             return { markdown: (await result.response).text() };
         } catch (searchErr) {
+<<<<<<< HEAD
             if (searchErr.message.includes("RECITATION") || searchErr.message.includes("429") || searchErr.message.includes("quota")) {
                 console.log("🔄 Recitation/quota hit. Falling back to basic AI generation...");
                 const basicModel = notesAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
                 const basicPrompt = `
                     Paraphrase everything in your own words. Do NOT reproduce any content verbatim.
+=======
+            if (searchErr.message.includes("429") || searchErr.message.includes("quota")) {
+                console.log("🔄 Search grounding quota hit. Falling back to basic AI generation...");
+                const basicModel = notesAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+                const basicPrompt = `
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                     Generate detailed study notes for: "${concept}".
                     The exact transcript is unavailable, so use your internal knowledge about this specific topic.
                     ${NOTES_RULES}
@@ -714,9 +751,12 @@ async function generateNotes(videoId, concept) {
 
     } catch (err) {
         console.error("❌ AI Notes Generation Failed:", err.message);
+<<<<<<< HEAD
         if (err.message.includes("RECITATION")) {
             return { markdown: `**Notes for ${concept}**\n\n*Notes could not be generated due to content filters. Try a different topic or rephrase your request.*` };
         }
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         return {
             markdown: `**Notes for ${concept}**\n\n*Failed to generate notes: ${err.message}*`
         };
@@ -985,9 +1025,12 @@ async function findSeriesQueue(bestVideo, concept) {
                 publishedAt: statsMap[v.videoId]?.publishedAt || ""
             }));
 
+<<<<<<< HEAD
             // Remove shorts from queue
             relatedVideos = relatedVideos.filter(v => v.duration >= 120);
 
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             // Sort by publishedAt to form chronological progression
             relatedVideos.sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt));
 

@@ -54,7 +54,11 @@ async function run() {
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         course_id UUID REFERENCES courses(id) ON DELETE CASCADE,
         content TEXT NOT NULL,
+<<<<<<< HEAD
         embedding vector(3072),
+=======
+        embedding vector(768),
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         metadata JSONB DEFAULT '{}'::jsonb,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
       );
@@ -65,7 +69,11 @@ async function run() {
     console.log("Creating match_mentor_vectors function...");
     await client.query(`
       CREATE OR REPLACE FUNCTION match_mentor_vectors (
+<<<<<<< HEAD
         query_embedding vector(3072),
+=======
+        query_embedding vector(768),
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         match_threshold float,
         match_count int,
         filter_course_id uuid

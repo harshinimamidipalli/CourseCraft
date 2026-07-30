@@ -4,15 +4,21 @@ import axios from "axios";
 import { motion, AnimatePresence } from "framer-motion";
 import Logo from "../../components/Common/Logo";
 import Navbar from "../../components/Common/Navbar";
+<<<<<<< HEAD
 import { useTheme } from "../../context/ThemeContext";
 import { translations } from "../../utils/translations";
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
 export default function QuizPage() {
   const { contentId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+<<<<<<< HEAD
   const { language } = useTheme();
   const t = translations[language];
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const { concept, duration_sec, courseId, revisionMode, revisionStage } = location.state || { concept: "Topic", duration_sec: 0, courseId: null, revisionMode: false, revisionStage: 1 };
 
   const [quiz, setQuiz] = useState([]);
@@ -68,7 +74,11 @@ export default function QuizPage() {
         contentId,
         score,
         total: quiz.length,
+<<<<<<< HEAD
         feedback: t.greatJob
+=======
+        feedback: "Great job!"
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       });
 
       if (revisionMode && courseId) {
@@ -88,7 +98,11 @@ export default function QuizPage() {
     return (
       <div style={{ minHeight: "100vh", background: "var(--bg-color)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <div className="bulb-loader"></div>
+<<<<<<< HEAD
         <h2 style={{ marginTop: "24px", fontWeight: "800", color: "var(--text-color)" }}>{t.craftingQuiz}</h2>
+=======
+        <h2 style={{ marginTop: "24px", fontWeight: "800", color: "var(--text-color)" }}>CRAFTING YOUR QUIZ...</h2>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       </div>
     );
   }
@@ -104,8 +118,13 @@ export default function QuizPage() {
             style={{ background: "var(--card-bg)", padding: "60px", borderRadius: "40px", boxShadow: "0 40px 100px rgba(0,0,0,0.1)", textAlign: "center", maxWidth: "600px", width: "100%", border: "1px solid var(--border-color)" }}
           >
             <div style={{ fontSize: "60px", marginBottom: "20px" }}>🎓</div>
+<<<<<<< HEAD
             <h1 style={{ fontSize: "32px", fontWeight: "900", marginBottom: "10px" }}>{revisionMode ? t.revisionComplete : t.quizComplete}</h1>
             <p style={{ fontSize: "18px", color: "var(--secondary-text)", marginBottom: "40px" }}>{revisionMode ? `${t.youScored} ${score} ${t.outOf} ${quiz.length}.` : `${t.youScored} ${score} ${t.outOf} ${quiz.length}`}</p>
+=======
+            <h1 style={{ fontSize: "32px", fontWeight: "900", marginBottom: "10px" }}>{revisionMode ? "Revision Complete!" : "Quiz Complete!"}</h1>
+            <p style={{ fontSize: "18px", color: "var(--secondary-text)", marginBottom: "40px" }}>{revisionMode ? `You completed your ${revisionStage === 3 ? "final" : revisionStage === 2 ? "Day 3" : "Day 1"} revision. You scored ${score} out of ${quiz.length}.` : `You scored ${score} out of ${quiz.length}`}</p>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             
             <div style={{ height: "12px", background: "rgba(0,0,0,0.05)", borderRadius: "6px", overflow: "hidden", marginBottom: "40px" }}>
               <motion.div 
@@ -120,7 +139,11 @@ export default function QuizPage() {
               className="premium-btn"
               style={{ padding: "18px 40px", background: "#0B3954", color: "white", border: "none", borderRadius: "18px", fontWeight: "900", cursor: "pointer", fontSize: "16px" }}
             >
+<<<<<<< HEAD
               {courseId ? t.returnToCourse : t.returnToDashboard}
+=======
+              {courseId ? "RETURN TO COURSE" : "RETURN TO DASHBOARD"}
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             </button>
           </motion.div>
         </div>
@@ -136,7 +159,11 @@ export default function QuizPage() {
       <div style={{ padding: "30px 60px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <Logo />
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+<<<<<<< HEAD
           <div style={{ fontSize: "14px", fontWeight: "800", color: "var(--secondary-text)" }}>{t.question}</div>
+=======
+          <div style={{ fontSize: "14px", fontWeight: "800", color: "var(--secondary-text)" }}>QUESTION</div>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
           <div style={{ padding: "8px 16px", background: "var(--card-bg)", borderRadius: "12px", border: "1px solid var(--border-color)", fontWeight: "900" }}>
             {currentQuestionIndex + 1} / {quiz.length}
           </div>
@@ -208,9 +235,15 @@ export default function QuizPage() {
                   style={{ marginTop: "40px", padding: "30px", background: "rgba(11,57,84,0.03)", borderRadius: "24px", border: "1px solid rgba(11,57,84,0.1)" }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+<<<<<<< HEAD
                     <div style={{ background: "#0B3954", color: "white", padding: "4px 10px", borderRadius: "8px", fontSize: "11px", fontWeight: "800" }}>{t.aiExplanation}</div>
                     <span style={{ fontSize: "14px", fontWeight: "700", color: selectedOption === currentQuestion.correctAnswer ? "#16a34a" : "#dc2626" }}>
                       {selectedOption === currentQuestion.correctAnswer ? t.correct3 : t.notQuiteRight}
+=======
+                    <div style={{ background: "#0B3954", color: "white", padding: "4px 10px", borderRadius: "8px", fontSize: "11px", fontWeight: "800" }}>AI EXPLANATION</div>
+                    <span style={{ fontSize: "14px", fontWeight: "700", color: selectedOption === currentQuestion.correctAnswer ? "#16a34a" : "#dc2626" }}>
+                      {selectedOption === currentQuestion.correctAnswer ? "Correct!" : "Not quite right"}
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                     </span>
                   </div>
                   <p style={{ fontSize: "15px", lineHeight: "1.6", color: "var(--secondary-text)", fontWeight: "500" }}>
@@ -254,7 +287,11 @@ export default function QuizPage() {
                       className="premium-btn"
                       style={{ padding: "14px 32px", background: "#0B3954", color: "white", border: "none", borderRadius: "14px", fontWeight: "900", cursor: "pointer", fontSize: "14px" }}
                     >
+<<<<<<< HEAD
                       {currentQuestionIndex < quiz.length - 1 ? t.nextQuestion : t.finishQuiz}
+=======
+                      {currentQuestionIndex < quiz.length - 1 ? "NEXT QUESTION" : "FINISH QUIZ"}
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                     </button>
                   </div>
                 </motion.div>

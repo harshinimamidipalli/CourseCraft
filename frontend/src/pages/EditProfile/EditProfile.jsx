@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { auth } from "../../config/firebase";
 import { updateProfile, updateEmail } from "firebase/auth";
 import axios from "axios";
+<<<<<<< HEAD
 import { useTheme } from "../../context/ThemeContext";
 import { translations } from "../../utils/translations";
 
@@ -11,6 +12,11 @@ const EditProfile = () => {
   const navigate = useNavigate();
   const { language } = useTheme();
   const t = translations[language];
+=======
+
+const EditProfile = () => {
+  const navigate = useNavigate();
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const [loading, setLoading] = useState(true);
 
   const [form, setForm] = useState({
@@ -91,7 +97,11 @@ const EditProfile = () => {
   if (loading) {
     return (
       <div className="edit-wrapper" style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
+<<<<<<< HEAD
         <p style={{ color: "var(--text-color)" }}>{t.loadingProfile}</p>
+=======
+        <p style={{ color: "var(--text-color)" }}>Loading profile...</p>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       </div>
     );
   }
@@ -103,8 +113,13 @@ const EditProfile = () => {
 
         {/* LEFT SIDE */}
         <div className="edit-left">
+<<<<<<< HEAD
           <h1>{t.editProfileTitle}</h1>
           <p>{t.updatePersonalDetails}</p>
+=======
+          <h1>Edit Profile</h1>
+          <p>Update your personal details</p>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         </div>
 
         {/* RIGHT SIDE FORM */}
@@ -115,7 +130,11 @@ const EditProfile = () => {
           </div>
 
           <div className="form-group">
+<<<<<<< HEAD
             <label>{t.name}</label>
+=======
+            <label>Name</label>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             <input
               type="text"
               name="name"
@@ -125,7 +144,11 @@ const EditProfile = () => {
           </div>
 
           <div className="form-group">
+<<<<<<< HEAD
             <label>{t.email}</label>
+=======
+            <label>Email</label>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             <input
               type="email"
               name="email"
@@ -135,7 +158,11 @@ const EditProfile = () => {
           </div>
 
           <div className="form-group">
+<<<<<<< HEAD
             <label>{t.educationLevel}</label>
+=======
+            <label>Education Level</label>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             <select
               name="educationLevel"
               value={form.educationLevel}
@@ -151,11 +178,19 @@ const EditProfile = () => {
                 outline: "none"
               }}
             >
+<<<<<<< HEAD
               <option value="">{t.selectEducationLevel}</option>
               <option value="High School">{t.highSchool}</option>
               <option value="Undergraduate">{t.undergraduate}</option>
               <option value="Postgraduate">{t.postgraduate}</option>
               <option value="Professional">{t.professional}</option>
+=======
+              <option value="">Select Education Level</option>
+              <option value="High School">High School</option>
+              <option value="Undergraduate">Undergraduate</option>
+              <option value="Postgraduate">Postgraduate</option>
+              <option value="Professional">Professional</option>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             </select>
           </div>
 
@@ -164,14 +199,22 @@ const EditProfile = () => {
               className="cancel-btn"
               onClick={() => navigate("/profile")}
             >
+<<<<<<< HEAD
               {t.cancel}
+=======
+              Cancel
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             </button>
 
             <button
               className="save-btn"
               onClick={handleSave}
             >
+<<<<<<< HEAD
               {t.saveChanges}
+=======
+              Save Changes
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             </button>
           </div>
 

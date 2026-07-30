@@ -7,8 +7,11 @@ import { translations } from "../../utils/translations";
 import axios from "axios";
 import Navbar from "../../components/Common/Navbar";
 
+<<<<<<< HEAD
 const DURATION_LABELS = { medium: "MEDIUM (4-20 MINS)", long: "LONG (20-40 MINS)", xlarge: "XLARGE (40+ MINS)" };
 
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 const EDUCATIONAL_SUGGESTIONS = [
   { text: "React Hooks", x: 15, y: 20 },
   { text: "RAG", x: 75, y: 15 },
@@ -76,7 +79,11 @@ export default function AICraftingPage() {
     setQueue(newQueue);
   };
   const [type, setType] = useState("teaching");
+<<<<<<< HEAD
   const [duration, setDuration] = useState("medium");
+=======
+  const [duration, setDuration] = useState("any");
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const [channel, setChannel] = useState("");
   const [aiRationale, setAiRationale] = useState(null);
   const [feedback, setFeedback] = useState("");
@@ -93,6 +100,7 @@ export default function AICraftingPage() {
   const trackingTimer = useRef(null);
   const searchInputRef = useRef(null);
   const [lastProgress, setLastProgress] = useState(0);
+<<<<<<< HEAD
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef(null);
 
@@ -114,6 +122,8 @@ export default function AICraftingPage() {
     recognitionRef.current = recognition;
     setListening(true);
   };
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
   // 🖱️ INTERACTIVE DISCOVERY CURSOR
   //const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
@@ -514,7 +524,11 @@ export default function AICraftingPage() {
                 placeholder=""
                 style={{
                   width: "100%",
+<<<<<<< HEAD
                   padding: "24px 60px 24px 32px",
+=======
+                  padding: "24px 32px",
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                   borderRadius: "24px",
                   border: "none",
                   background: "var(--card-bg)",
@@ -525,13 +539,17 @@ export default function AICraftingPage() {
                   cursor: "text",
                   outline: "none"
                 }}
+<<<<<<< HEAD
                 onKeyDown={(e) => e.key === "Enter" && concept.trim() && fetchVideos()}
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
               />
               {!concept && (
                 <div style={{ position: "absolute", left: "32px", top: "50%", transform: "translateY(-50%)", pointerEvents: "auto", cursor:"pointer", color: "var(--secondary-text)", opacity: 0.5, fontSize: "20px", fontStyle: "italic", fontWeight: "500" }}>
                   I want to learn <span style={{ color: "black", fontWeight: "800" }}>{activeSuggestion}</span>...
                 </div>
               )}
+<<<<<<< HEAD
               <button
                 onClick={startListening}
                 className={`ai-craft-mic ${listening ? "listening" : ""}`}
@@ -561,6 +579,8 @@ export default function AICraftingPage() {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="2" width="6" height="11" rx="3" ry="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
                 )}
               </button>
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             </div>
 
             {/* FILTER BUTTON */}
@@ -643,9 +663,17 @@ export default function AICraftingPage() {
              <div style={{ background: "var(--card-bg)", padding: "10px 24px", borderRadius: "16px", border: "1px solid var(--border-color)", display: "flex", gap: "12px", alignItems: "center" }}>
                <span style={{ fontSize: "12px", fontWeight: "900", color: "var(--secondary-text)" }}>DURATION</span>
                <select value={duration} onChange={(e) => setDuration(e.target.value)} style={{ background: "none", border: "none", color: "var(--text-color)", fontWeight: "800", cursor: "none", outline: "none", fontSize: "14px" }}>
+<<<<<<< HEAD
                   <option value="medium" selected>MEDIUM (4-20 MINS)</option>
                   <option value="long">LONG (20-40 MINS)</option>
                   <option value="xlarge">XLARGE (40+ MINS)</option>
+=======
+                 <option value="any">ANY</option>
+                 <option value="short">SHORT (5-10 MINS)</option>
+                 <option value="medium">MEDIUM (10-20 MINS)</option>
+                 <option value="long">LONG (20-40 MINS)</option>
+                 <option value="xlarge">XLARGE (40+ MINS)</option>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                </select>
              </div>
              
@@ -930,6 +958,7 @@ export default function AICraftingPage() {
         input::placeholder {
           color: transparent;
         }
+<<<<<<< HEAD
         .ai-craft-mic.listening {
           animation: craft-mic-pulse 1s ease-in-out infinite;
         }
@@ -938,6 +967,8 @@ export default function AICraftingPage() {
           50% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
         }
         .ai-craft-mic:hover { color: var(--text-color) !important; }
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       `}</style>
     </div>
   );

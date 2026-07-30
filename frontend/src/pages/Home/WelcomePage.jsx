@@ -2,16 +2,22 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import Logo from '../../components/Common/Logo';
+<<<<<<< HEAD
 import { useTheme } from "../../context/ThemeContext";
 import { translations } from "../../utils/translations";
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
 const WelcomePage = () => {
   const [stage, setStage] = useState('intro');
   const [scrollMode, setScrollMode] = useState('focus');
   const [fontIndex, setFontIndex] = useState(0);
   const navigate = useNavigate();
+<<<<<<< HEAD
   const { language } = useTheme();
   const t = translations[language];
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   
   const fonts = [
     "'Cormorant Garamond', serif",
@@ -38,12 +44,21 @@ const WelcomePage = () => {
   }, [fonts.length]);
 
   const features = [
+<<<<<<< HEAD
     { title: t.courseCurator, desc: t.courseCuratorDesc },
     { title: t.quizGenerator, desc: t.quizGeneratorDesc },
     { title: t.notesGenerator, desc: t.notesGeneratorDesc },
     { title: t.revisionScheduler, desc: t.revisionSchedulerDesc },
     { title: t.updateAcknowledger, desc: t.updateAcknowledgerDesc },
     { title: t.premiumFeatures, desc: t.premiumFeaturesDesc },
+=======
+    { title: 'Course Curator', desc: 'AI picks the single best video for your learning path.' },
+    { title: 'Quiz Generator', desc: 'Adaptive questions with instant feedback and explanations.' },
+    { title: 'Notes Generator', desc: 'Live summaries and key concepts extracted automatically.' },
+    { title: 'Revision Scheduler', desc: 'Smart reminders designed for maximum retention.' },
+    { title: 'Update Acknowledger', desc: 'Stay updated with the latest trends within 48 hours.' },
+    { title: 'Premium Features', desc: 'Unlock the full power of AI-driven learning.' },
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   ];
 
   const sentence = "Welcome to CourseCraft";
@@ -85,8 +100,13 @@ const WelcomePage = () => {
               <Logo />
               <div className="flex items-center space-x-4 md:space-x-8">
                 {/* Dashboard button removed for auth enforcement */}
+<<<<<<< HEAD
                 <button onClick={() => navigate("/signin")} className="text-[10px] font-bold tracking-[0.2em] text-[#0B3954] uppercase">{t.logIn}</button>
                 <button onClick={() => navigate("/signup")} className="px-6 py-2.5 bg-[#0B3954] text-white rounded-full text-[10px] font-bold tracking-[0.2em] uppercase shadow-md">{t.signUp3}</button>
+=======
+                <button onClick={() => navigate("/signin")} className="text-[10px] font-bold tracking-[0.2em] text-[#0B3954] uppercase">LOG IN</button>
+                <button onClick={() => navigate("/signup")} className="px-6 py-2.5 bg-[#0B3954] text-white rounded-full text-[10px] font-bold tracking-[0.2em] uppercase shadow-md">SIGN UP</button>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
               </div>
             </header>
 
@@ -104,7 +124,11 @@ const WelcomePage = () => {
                 ))}
               </motion.h1>
               <p className="text-gray-400 tracking-[0.5em] uppercase text-[9px] md:text-[11px]">
+<<<<<<< HEAD
                 {t.skipTheScroll} <span className="text-[#0B3954] font-black">{t.learnTheGoal}</span>
+=======
+                Skip the scroll. <span className="text-[#0B3954] font-black">Learn the goal</span>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
               </p>
             </section>
 
@@ -135,8 +159,13 @@ const WelcomePage = () => {
             </section>
 
             <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[60] flex items-center bg-[#0B3954]/90 backdrop-blur-2xl p-1.5 rounded-full border border-white/10 shadow-2xl">
+<<<<<<< HEAD
               <button onClick={() => setScrollMode('focus')} className={`px-6 py-2.5 rounded-full text-[9px] font-bold tracking-widest transition-all duration-300 ${scrollMode === 'focus' ? 'bg-white text-[#0B3954]' : 'text-white/50'}`}>{t.story}</button>
               <button onClick={() => setScrollMode('marquee')} className={`px-6 py-2.5 rounded-full text-[9px] font-bold tracking-widest transition-all duration-300 ${scrollMode === 'marquee' ? 'bg-white text-[#0B3954]' : 'text-white/50'}`}>{t.marquee}</button>
+=======
+              <button onClick={() => setScrollMode('focus')} className={`px-6 py-2.5 rounded-full text-[9px] font-bold tracking-widest transition-all duration-300 ${scrollMode === 'focus' ? 'bg-white text-[#0B3954]' : 'text-white/50'}`}>STORY</button>
+              <button onClick={() => setScrollMode('marquee')} className={`px-6 py-2.5 rounded-full text-[9px] font-bold tracking-widest transition-all duration-300 ${scrollMode === 'marquee' ? 'bg-white text-[#0B3954]' : 'text-white/50'}`}>MARQUEE</button>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             </div>
           </motion.div>
         )}

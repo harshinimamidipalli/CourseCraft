@@ -73,7 +73,11 @@ async function generateQuiz(concept, durationSec, videoId, notes = null, avoidQu
 async function generateAIQuiz(concept, transcript, count, videoId, notes = null, avoidQuestions = []) {
   // If we have notes, we don't need search grounding. This saves quota.
   const model = quizAI.getGenerativeModel({ 
+<<<<<<< HEAD
     model: "gemini-3-flash-preview",
+=======
+    model: "gemini-2.5-flash",
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
     tools: notes ? [] : [{ googleSearch: {} }] 
   });
 
@@ -176,7 +180,11 @@ async function generateAIQuiz(concept, transcript, count, videoId, notes = null,
   } catch (err) {
     if (err.message.includes("429") || err.message.includes("quota")) {
       console.log("🔄 Quiz search grounding quota hit. Falling back to internal knowledge...");
+<<<<<<< HEAD
       const basicModel = quizAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+=======
+      const basicModel = quizAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       const basicResult = await basicModel.generateContent(prompt.replace("Use your search grounding tools or internal knowledge", "Use your internal knowledge"));
       const basicText = (await basicResult.response).text();
       const cleanJson = basicText.replace(/```json/g, "").replace(/```/g, "").trim();

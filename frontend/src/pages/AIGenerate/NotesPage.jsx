@@ -5,15 +5,21 @@ import { motion, AnimatePresence } from "framer-motion";
 import ReactMarkdown from "react-markdown";
 import html2pdf from "html2pdf.js";
 import logo from "../../assets/final.png";
+<<<<<<< HEAD
 import { useTheme } from "../../context/ThemeContext";
 import { translations } from "../../utils/translations";
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
 export default function NotesPage() {
   const { contentId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+<<<<<<< HEAD
   const { language } = useTheme();
   const t = translations[language];
+=======
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const { concept, videoId } = location.state || { concept: "Topic", videoId: null };
 
   const [notes, setNotes] = useState(null);
@@ -38,7 +44,11 @@ export default function NotesPage() {
       fetchNotes();
     } else {
       setLoading(false);
+<<<<<<< HEAD
       setNotes(`# Error\n${t.errorMissingVideo}`);
+=======
+      setNotes("# Error\nMissing video ID.");
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
     }
   }, [contentId, concept, videoId]);
 
@@ -55,8 +65,13 @@ export default function NotesPage() {
     // Add branding
     const header = document.createElement("div");
     header.innerHTML = `
+<<<<<<< HEAD
       <h1 style="color: #0B3954; font-size: 28px; font-weight: 900; margin-bottom: 5px;">CourseCraft AI ${t.notes}</h1>
       <h2 style="color: #666; font-size: 18px; margin-bottom: 30px; font-weight: 600;">${t.topic} ${concept}</h2>
+=======
+      <h1 style="color: #0B3954; font-size: 28px; font-weight: 900; margin-bottom: 5px;">CourseCraft AI Notes</h1>
+      <h2 style="color: #666; font-size: 18px; margin-bottom: 30px; font-weight: 600;">Topic: ${concept}</h2>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       <hr style="border: 1px solid #eee; margin-bottom: 30px;"/>
     `;
     pdfContent.appendChild(header);
@@ -80,7 +95,11 @@ export default function NotesPage() {
     return (
       <div style={{ minHeight: "100vh", background: "var(--bg-color)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <div className="bulb-loader"></div>
+<<<<<<< HEAD
         <h2 style={{ marginTop: "24px", fontWeight: "800", color: "var(--text-color)" }}>{t.craftingNotes2}</h2>
+=======
+        <h2 style={{ marginTop: "24px", fontWeight: "800", color: "var(--text-color)" }}>CRAFTING YOUR NOTES...</h2>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       </div>
     );
   }
@@ -91,7 +110,11 @@ export default function NotesPage() {
       <div style={{ padding: "30px 60px", display: "flex", justifyContent: "space-between", alignItems: "center", position: "sticky", top: 0, zIndex: 50, background: "rgba(255, 255, 255, 0.8)", backdropFilter: "blur(10px)", borderBottom: "1px solid var(--border-color)" }}>
         <img src={logo} alt="logo" style={{ height: "40px", cursor: "pointer" }} onClick={() => navigate("/dashboard")} />
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+<<<<<<< HEAD
           <div style={{ fontSize: "14px", fontWeight: "800", color: "var(--secondary-text)" }}>{t.notesFor}</div>
+=======
+          <div style={{ fontSize: "14px", fontWeight: "800", color: "var(--secondary-text)" }}>NOTES FOR</div>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
           <div style={{ padding: "8px 16px", background: "var(--card-bg)", borderRadius: "12px", border: "1px solid var(--border-color)", fontWeight: "900" }}>
             {concept}
           </div>
@@ -112,7 +135,11 @@ export default function NotesPage() {
                   <ReactMarkdown>{notes}</ReactMarkdown>
                 </div>
               ) : (
+<<<<<<< HEAD
                 <p>{t.noNotesGenerated}</p>
+=======
+                <p>No notes could be generated.</p>
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
               )}
             </div>
 
@@ -122,7 +149,11 @@ export default function NotesPage() {
                 className="premium-btn"
                 style={{ padding: "16px 32px", background: "linear-gradient(135deg, #10B981, #059669)", color: "white", border: "none", borderRadius: "16px", fontWeight: "900", cursor: "pointer", fontSize: "15px", display: "flex", alignItems: "center", gap: "8px" }}
               >
+<<<<<<< HEAD
                 <span>📄</span> {t.downloadPdf2}
+=======
+                <span>📄</span> DOWNLOAD PDF
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
               </button>
               
               <button 
@@ -130,7 +161,11 @@ export default function NotesPage() {
                 className="premium-btn"
                 style={{ padding: "16px 32px", background: "#0B3954", color: "white", border: "none", borderRadius: "16px", fontWeight: "900", cursor: "pointer", fontSize: "15px" }}
               >
+<<<<<<< HEAD
                 {t.backToDashboard2}
+=======
+                BACK TO DASHBOARD
+>>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
               </button>
             </div>
           </motion.div>
