@@ -99,12 +99,12 @@ function calculateRelevance(video, concept, preferences, profile = {}) {
 
     let filtersSatisfied = [];
 
-    // Duration
+    // Duration (aligned with frontend labels)
     const durationMins = video.duration / 60;
     let durationMatched = false;
-    if (preferences.duration === 'short' && durationMins >= 0 && durationMins <= 10) {
+    if (preferences.duration === 'short' && durationMins < 4) {
         durationMatched = true;
-    } else if (preferences.duration === 'medium' && durationMins > 10 && durationMins <= 20) {
+    } else if (preferences.duration === 'medium' && durationMins >= 4 && durationMins <= 20) {
         durationMatched = true;
     } else if (preferences.duration === 'long' && durationMins > 20 && durationMins <= 40) {
         durationMatched = true;
@@ -219,6 +219,28 @@ function calculateRelevance(video, concept, preferences, profile = {}) {
         }
     });
 
+    // Profile Education Level Match Boost
+    if (profile.education_level) {
+        const edu = profile.education_level.toLowerCase();
+        const textLower = text.toLowerCase();
+        let keywords = [];
+        if (edu === 'high school') {
+            keywords = ['basics', 'introduction', 'intro', 'grade', 'simple', 'school', 'class 10', 'class 12', 'for beginners', 'easy'];
+        } else if (edu === 'undergraduate') {
+            keywords = ['college', 'university', 'lecture', 'fundamental', 'course', 'undergraduate', 'tutorial'];
+        } else if (edu === 'postgraduate') {
+            keywords = ['advanced', 'deep dive', 'theory', 'research', 'graduate', 'complex', 'paper'];
+        } else if (edu === 'professional') {
+            keywords = ['professional', 'industry', 'architecture', 'system design', 'interview', 'real-world', 'production', 'best practices', 'design patterns'];
+        }
+        
+        const matchedKeyword = keywords.find(kw => textLower.includes(kw));
+        if (matchedKeyword) {
+            score += 8; // Boost for matching education level keywords
+            filtersSatisfied.push(`Education Level Match (${profile.education_level})`);
+        }
+    }
+
     return {
         score: Math.min(score / 50, 1),
         filtersSatisfied,
@@ -231,7 +253,7 @@ function calculateRelevance(video, concept, preferences, profile = {}) {
  * AI EXPLANATION ENGINE
  * ----------------------
  */
-function generateAIExplanation(video, concept, score, filtersSatisfied, profile = {}) {
+function generateAIExplanation(video, concept, score, filtersSatisfied, profile = {}, preferences = {}) {
     let explanation = `This video was chosen because it strongly matches your topic "${concept}". `;
     if (video.views > 100000) explanation += `It has proven engagement with over ${formatNumber(video.views)} views. `;
     if (video.comments > 100) explanation += `The community actively discusses this topic in the comments section. `;
@@ -272,6 +294,22 @@ function generateAIExplanation(video, concept, score, filtersSatisfied, profile 
             unsatisfied.push(`preferred style (${style})`);
         }
     });
+
+    // Check preferred channel fallback
+    if (preferences.channel) {
+        const matchesChannel = filtersSatisfied.some(f => f.toLowerCase().includes("channel"));
+        if (!matchesChannel) {
+            unsatisfied.push(`preferred channel (${preferences.channel})`);
+        }
+    }
+
+    // Check preferred duration fallback
+    if (preferences.duration && preferences.duration !== 'any') {
+        const matchesDuration = filtersSatisfied.some(f => f.toLowerCase().includes("duration"));
+        if (!matchesDuration) {
+            unsatisfied.push(`preferred duration (${preferences.duration})`);
+        }
+    }
 
     if (unsatisfied.length > 0) {
         explanation += ` Note: A video matching your ${unsatisfied.join(" and ")} was not available, so we selected this highly relevant video for you instead.`;
@@ -344,15 +382,10 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
     try {
         let videos = [];
 
-<<<<<<< HEAD
-        let ytDuration = "medium";
-        if (preferences.duration === "long" || preferences.duration === "xlarge") ytDuration = "long";
-=======
         let ytDuration = "any";
         if (preferences.duration === "short") ytDuration = "short";
         else if (preferences.duration === "medium") ytDuration = "medium";
         else if (preferences.duration === "long" || preferences.duration === "xlarge") ytDuration = "long";
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
         const typeQuery = preferences.type ? ` ${preferences.type}` : "";
         const feedbackQuery = (preferences.feedback && preferences.feedback.length < 60) ? ` ${preferences.feedback}` : "";
@@ -409,37 +442,44 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
          * STEP 1: YOUTUBE API
          */
         try {
-<<<<<<< HEAD
             const searchQuery = `${concept}${typeQuery}${feedbackQuery}${channelQuery}${langQuery}${styleQuery}${aiKeywords} course tutorial lecture`;
-=======
-            const searchQuery = `${concept}${typeQuery}${feedbackQuery}${channelQuery}${langQuery}${styleQuery}${aiKeywords} tutorial explained lecture`;
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             console.log("🔍 Full YouTube Search Query:", searchQuery);
 
-            const res = await axios.get(
+            let res = await axios.get(
                 "https://www.googleapis.com/youtube/v3/search",
                 {
-<<<<<<< HEAD
                     timeout: 8000,
-=======
-                    timeout: 5000,
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                     params: {
                         part: "snippet",
                         q: searchQuery,
                         type: "video",
-<<<<<<< HEAD
                         maxResults: 50,
                         videoDuration: ytDuration,
                         relevanceLanguage: "en",
-=======
-                        maxResults: 25,
-                        videoDuration: ytDuration,
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                         key: YOUTUBE_API_KEY,
                     },
                 }
             );
+
+            // Fallback if no videos found and duration filter was set
+            if ((!res.data.items || res.data.items.length === 0) && ytDuration !== "any") {
+                console.log(`⚠️ No results found with duration filter '${ytDuration}'. Retrying search with videoDuration='any'`);
+                res = await axios.get(
+                    "https://www.googleapis.com/youtube/v3/search",
+                    {
+                        timeout: 8000,
+                        params: {
+                            part: "snippet",
+                            q: searchQuery,
+                            type: "video",
+                            maxResults: 50,
+                            videoDuration: "any",
+                            relevanceLanguage: "en",
+                            key: YOUTUBE_API_KEY,
+                        },
+                    }
+                );
+            }
 
             console.log(`✅ YouTube API returned ${res.data.items.length} results`);
 
@@ -483,16 +523,12 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
                     duration: statsMap[v.videoId]?.duration || 0,
                     duration_sec: statsMap[v.videoId]?.duration || 0
                 }));
-<<<<<<< HEAD
-
                 // Remove shorts (videos under 120 seconds)
                 const before = videos.length;
                 videos = videos.filter(v => v.duration >= 120);
                 if (videos.length < before) {
                     console.log(`🗑️ Removed ${before - videos.length} shorts (under 120s)`);
                 }
-=======
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             }
         } catch (e) {
             console.error("Youtube search error", e);
@@ -518,10 +554,24 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
         /**
          * STEP 3.5: CHANNEL FILTER & EXCLUSION FILTER
          */
+        let channelFilterMatched = false;
         if (preferences.channel) {
-            videos = videos.filter(v => v.channelTitle.toLowerCase().includes(preferences.channel.toLowerCase()));
-            if (videos.length === 0) {
-                throw new Error("CHANNEL_NOT_FOUND");
+            const filteredVideos = videos.filter(v => v.channelTitle.toLowerCase().includes(preferences.channel.toLowerCase()));
+            if (filteredVideos.length > 0) {
+                // Check if at least one video has a concept match
+                const hasMatch = filteredVideos.some(v => {
+                    const { hasConceptMatch } = calculateRelevance(v, concept, preferences, context);
+                    return hasConceptMatch;
+                });
+                if (hasMatch) {
+                    videos = filteredVideos;
+                    channelFilterMatched = true;
+                    console.log(`✅ AI SEARCH: Channel filter matched: ${preferences.channel}`);
+                } else {
+                    console.log(`ℹ️ AI SEARCH: Videos from channel ${preferences.channel} found, but none match the concept. Falling back to all channels.`);
+                }
+            } else {
+                console.log(`ℹ️ AI SEARCH: No videos found from channel ${preferences.channel}. Falling back to all channels.`);
             }
         }
 
@@ -554,7 +604,7 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
          */
         const scored = videos.map(v => {
             const { score, filtersSatisfied, hasConceptMatch } = calculateRelevance(v, concept, preferences, context);
-            const ai = generateAIExplanation(v, concept, score, filtersSatisfied, context);
+            const ai = generateAIExplanation(v, concept, score, filtersSatisfied, context, preferences);
 
             return {
                 ...v,
@@ -573,12 +623,6 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
         });
 
         const bestVideo = scored[0];
-
-        // Strict Concept Match Filter when Channel Filter is used
-        if (preferences.channel && bestVideo && !bestVideo.hasConceptMatch) {
-            console.log(`🚫 AI SEARCH: Best video from channel ${preferences.channel} has NO matching concept words. Rejecting.`);
-            throw new Error("CHANNEL_NOT_FOUND");
-        }
 
         // Fetch queue if part of a series
         let queue = await findSeriesQueue(bestVideo, concept);
@@ -671,10 +715,7 @@ async function generateNotes(videoId, concept) {
         3. Organize with bullet points and numbered lists for clarity.
         4. End with a "Key Takeaways" section.
         5. Be detailed, accurate, and easy to read.
-<<<<<<< HEAD
         6. Use your own words — paraphrase everything. Do NOT reproduce content verbatim from any source.
-=======
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
     `;
 
     try {
@@ -705,11 +746,7 @@ async function generateNotes(videoId, concept) {
             tools: [{ googleSearch: {} }]
         });
         const prompt = `
-<<<<<<< HEAD
             You are an expert educational AI assistant. You MUST paraphrase everything in your own words.
-=======
-            You are an expert educational AI assistant.
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             The user is studying from a YouTube video:
             - Title: "${concept}"
             - URL: https://www.youtube.com/watch?v=${videoId}
@@ -727,18 +764,11 @@ async function generateNotes(videoId, concept) {
             const result = await modelWithSearch.generateContent(prompt);
             return { markdown: (await result.response).text() };
         } catch (searchErr) {
-<<<<<<< HEAD
             if (searchErr.message.includes("RECITATION") || searchErr.message.includes("429") || searchErr.message.includes("quota")) {
                 console.log("🔄 Recitation/quota hit. Falling back to basic AI generation...");
                 const basicModel = notesAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
                 const basicPrompt = `
                     Paraphrase everything in your own words. Do NOT reproduce any content verbatim.
-=======
-            if (searchErr.message.includes("429") || searchErr.message.includes("quota")) {
-                console.log("🔄 Search grounding quota hit. Falling back to basic AI generation...");
-                const basicModel = notesAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-                const basicPrompt = `
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                     Generate detailed study notes for: "${concept}".
                     The exact transcript is unavailable, so use your internal knowledge about this specific topic.
                     ${NOTES_RULES}
@@ -751,12 +781,9 @@ async function generateNotes(videoId, concept) {
 
     } catch (err) {
         console.error("❌ AI Notes Generation Failed:", err.message);
-<<<<<<< HEAD
         if (err.message.includes("RECITATION")) {
             return { markdown: `**Notes for ${concept}**\n\n*Notes could not be generated due to content filters. Try a different topic or rephrase your request.*` };
         }
-=======
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         return {
             markdown: `**Notes for ${concept}**\n\n*Failed to generate notes: ${err.message}*`
         };
@@ -1025,12 +1052,8 @@ async function findSeriesQueue(bestVideo, concept) {
                 publishedAt: statsMap[v.videoId]?.publishedAt || ""
             }));
 
-<<<<<<< HEAD
             // Remove shorts from queue
             relatedVideos = relatedVideos.filter(v => v.duration >= 120);
-
-=======
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
             // Sort by publishedAt to form chronological progression
             relatedVideos.sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt));
 

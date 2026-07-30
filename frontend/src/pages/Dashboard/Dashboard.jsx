@@ -257,10 +257,7 @@ const Dashboard = () => {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px" }}>
                       <div style={{ flex: 1 }}>
                         <h3 style={{ margin: 0, color: "#0B3954", fontSize: "22px", fontWeight: "700", textTransform: "capitalize", lineHeight: 1.2 }}>{course.concept}</h3>
-<<<<<<< HEAD
                         {course.created_at && <div style={{ fontSize: "12px", color: "#94a3b8", fontWeight: 500, marginTop: 4 }}>{new Date(course.created_at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}</div>}
-=======
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
                       </div>
                       <div style={{ padding: "6px 10px", borderRadius: "999px", background: "#DCEFFD", color: "#0B3954", fontSize: "11px", fontWeight: "800", border: "1px solid #C7DDF0", whiteSpace: "nowrap" }}>
                         {badgeText}

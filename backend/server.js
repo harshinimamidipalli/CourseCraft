@@ -1,4 +1,22 @@
-require("dotenv").config();
+const path = require("path");
+const fs = require("fs");
+let currentDir = __dirname;
+let envPath = null;
+while (currentDir) {
+  const checkPath = path.join(currentDir, ".env");
+  if (fs.existsSync(checkPath)) {
+    envPath = checkPath;
+    break;
+  }
+  const parentDir = path.dirname(currentDir);
+  if (parentDir === currentDir) break;
+  currentDir = parentDir;
+}
+if (envPath) {
+  require("dotenv").config({ path: envPath });
+} else {
+  require("dotenv").config();
+}
 
 const express = require("express");
 const cors = require("cors");
@@ -7,7 +25,6 @@ const app = express(); // ✅ CREATE APP FIRST
 
 // ✅ CORS (ALLOW FRONTEND)
 app.use(cors({
-<<<<<<< HEAD
   origin: function(origin, callback) {
     if (!origin || origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
       callback(null, true);
@@ -15,9 +32,6 @@ app.use(cors({
       callback(new Error("Not allowed by CORS"));
     }
   },
-=======
-  origin: ["http://localhost:3001", "http://127.0.0.1:3001", "http://localhost:3000", "http://127.0.0.1:3000"], // Allow explicit frontend origins
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
   credentials: true,
@@ -25,11 +39,7 @@ app.use(cors({
 }));
 
 // ✅ BODY PARSER
-<<<<<<< HEAD
 app.use(express.json({ limit: "50mb" }));
-=======
-app.use(express.json());
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
 // ✅ ROUTES
 const testRoutes = require("./src/routes/testRoutes");
@@ -44,15 +54,11 @@ app.use("/api", quizRoutes);
 const mentorRoutes = require("./src/routes/mentorRoutes");
 app.use("/api/mentor", mentorRoutes);
 
-<<<<<<< HEAD
 const flashcardRoutes = require("./src/routes/flashcardRoutes");
 app.use("/api", flashcardRoutes);
 
 const translationRoutes = require("./src/routes/translationRoutes");
 app.use("/api", translationRoutes);
-
-=======
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 const userRoutes = require("./src/routes/userRoutes");
 app.use("/api/users", userRoutes);
 

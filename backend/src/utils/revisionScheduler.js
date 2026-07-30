@@ -192,11 +192,7 @@ async function checkAndInitializeRevisionSchedule(supabase, contentId) {
     }
 
     const combinedRawNotes = notesList.join("\n\n---\n\n");
-<<<<<<< HEAD
     const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-=======
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
     // A. Call Gemini to combine and shorten the notes
     const summarizePrompt = `

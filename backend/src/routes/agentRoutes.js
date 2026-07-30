@@ -143,10 +143,6 @@ router.post("/youtube", async (req, res) => {
   } catch (error) {
     console.error("❌ Agent Error:", error);
 
-    if (error.message === "CHANNEL_NOT_FOUND") {
-      return res.status(400).json({ error: "Video not available in the channel" });
-    }
-
     res.status(500).json({
       bestVideo: null,
       videos: [],

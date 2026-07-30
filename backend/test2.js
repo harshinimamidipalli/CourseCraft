@@ -23,7 +23,17 @@ async function test(concept, preferences) {
 }
 
 async function run() {
+  // Test 1: Channel exists and matches
   await test("linear algebra", { duration: "any", type: "", channel: "3Blue1Brown" });
+
+  // Test 2: Channel does NOT exist (should fallback gracefully to another channel and show note in explanation)
+  await test("linear algebra", { duration: "any", type: "", channel: "NonExistentChannelName" });
+
+  // Test 3: Duration medium (4-20 mins) match
+  await test("React Hooks tutorial", { duration: "medium", type: "" });
+
+  // Test 4: Duration medium filter with non-existent channel (should fallback and show both notes in explanation)
+  await test("React Hooks tutorial", { duration: "medium", type: "", channel: "NonExistentChannelName" });
 }
 
 run();

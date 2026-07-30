@@ -3,17 +3,12 @@ import { auth } from "../../config/firebase";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
-<<<<<<< HEAD
 import { useTheme } from "../../context/ThemeContext";
 import { translations } from "../../utils/translations";
 
 function SignupForm() {
   const { language } = useTheme();
   const t = translations[language];
-=======
-
-function SignupForm() {
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -40,11 +35,7 @@ function SignupForm() {
 
     // 🔥 PASSWORD VALIDATION
     if (formData.password !== formData.confirmPassword) {
-<<<<<<< HEAD
       alert(t.passwordsDoNotMatch);
-=======
-      alert("Passwords do not match");
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       return;
     }
 
@@ -72,11 +63,7 @@ function SignupForm() {
         videoType: JSON.stringify(["Animated"])
       });
 
-<<<<<<< HEAD
       alert(t.signupSuccessful);
-=======
-      alert("Signup successful!");
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
       // ✅ Navigate to login
       navigate("/signin");
@@ -85,17 +72,10 @@ function SignupForm() {
       console.error(error);
 
       if (error.code === "auth/email-already-in-use") {
-<<<<<<< HEAD
         alert(t.userAlreadyExists);
       } else {
         const msg = error.response?.data?.error || error.message || "Signup failed. Try again.";
         alert(`${t.signupFailed} ${msg}`);
-=======
-        alert("User already exists. Please login instead.");
-      } else {
-        const msg = error.response?.data?.error || error.message || "Signup failed. Try again.";
-        alert(`Signup failed: ${msg}`);
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       }
     }
   };
@@ -112,7 +92,6 @@ function SignupForm() {
       }}
     >
       <h2 style={{ fontSize: "28px", fontWeight: "600" }}>
-<<<<<<< HEAD
         {t.createAccount}
       </h2>
 
@@ -133,39 +112,12 @@ function SignupForm() {
         <option value="Undergraduate">{t.undergraduate}</option>
         <option value="Postgraduate">{t.postgraduate}</option>
         <option value="Professional">{t.professional}</option>
-=======
-        Create Account
-      </h2>
-
-      <input name="firstName" placeholder="First Name" onChange={handleChange} required style={inputStyle} />
-      <input name="lastName" placeholder="Last Name" onChange={handleChange} required style={inputStyle} />
-      <input name="email" type="email" placeholder="Email" onChange={handleChange} required style={inputStyle} />
-      <input name="age" type="number" placeholder="Age" onChange={handleChange} required style={inputStyle} />
-
-      <select name="language" onChange={handleChange} required style={inputStyle}>
-        <option value="">Language Preference</option>
-        <option value="English">English</option>
-        <option value="Hindi">Hindi</option>
-      </select>
-
-      <select name="educationLevel" onChange={handleChange} required style={inputStyle}>
-        <option value="">Education Level</option>
-        <option value="High School">High School</option>
-        <option value="Undergraduate">Undergraduate</option>
-        <option value="Postgraduate">Postgraduate</option>
-        <option value="Professional">Professional</option>
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       </select>
 
 
 
-<<<<<<< HEAD
       <input name="password" type="password" placeholder={t.password} onChange={handleChange} required style={inputStyle} />
       <input name="confirmPassword" type="password" placeholder={t.confirmPassword} onChange={handleChange} required style={inputStyle} />
-=======
-      <input name="password" type="password" placeholder="Password" onChange={handleChange} required style={inputStyle} />
-      <input name="confirmPassword" type="password" placeholder="Confirm Password" onChange={handleChange} required style={inputStyle} />
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
       {/* 🔥 FIXED BUTTON */}
       <button
@@ -173,19 +125,11 @@ function SignupForm() {
         onClick={() => console.log("BUTTON CLICKED")}
         style={buttonStyle}
       >
-<<<<<<< HEAD
         {t.signUp2}
       </button>
 
       <p style={{ textAlign: "center", fontSize: "14px" }}>
         {t.alreadyHaveAccount}{" "}
-=======
-        Sign Up
-      </button>
-
-      <p style={{ textAlign: "center", fontSize: "14px" }}>
-        Already have an account?{" "}
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         <button
           type="button"
           onClick={() => navigate("/signin")}
@@ -198,11 +142,7 @@ function SignupForm() {
             textDecoration: "underline",
           }}
         >
-<<<<<<< HEAD
           {t.signIn2}
-=======
-          Sign in
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         </button>
       </p>
     </form>

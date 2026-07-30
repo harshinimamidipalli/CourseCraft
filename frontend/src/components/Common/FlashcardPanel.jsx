@@ -18,7 +18,6 @@ const TYPE_ICONS = {
 export default function FlashcardPanel({ contentId, concept, videoId, t }) {
   const [flashcards, setFlashcards] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [generating, setGenerating] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [shuffled, setShuffled] = useState([]);
@@ -56,20 +55,7 @@ export default function FlashcardPanel({ contentId, concept, videoId, t }) {
     setLoading(false);
   };
 
-  const handleGenerate = async () => {
-    setGenerating(true);
-    try {
-      const res = await axios.post("http://localhost:5001/api/flashcards/generate", {
-        contentId, concept, videoId, forceNew: true
-      });
-      const cards = res.data.flashcards || [];
-      setFlashcards(cards);
-      setShuffled([]);
-      setCurrentIdx(0);
-      setFlipped(false);
-    } catch { }
-    setGenerating(false);
-  };
+
 
   const goNext = useCallback(() => {
     if (currentIdx < total - 1) { setFlipped(false); setTimeout(() => setCurrentIdx(i => i + 1), 150); }
@@ -108,22 +94,22 @@ export default function FlashcardPanel({ contentId, concept, videoId, t }) {
           Generate AI-powered flashcards to help you memorize concepts, definitions, formulas, and examples from this lesson.
         </p>
         <button
-          onClick={handleGenerate}
-          disabled={generating}
+          onClick={fetchFlashcards}
+          disabled={loading}
           style={{
             padding: "16px 40px",
-            background: generating ? "#94a3b8" : "linear-gradient(135deg, #0B3954, #1a6a8a)",
+            background: loading ? "#94a3b8" : "linear-gradient(135deg, #0B3954, #1a6a8a)",
             color: "white", border: "none", borderRadius: 14, fontWeight: 900,
-            cursor: generating ? "not-allowed" : "pointer", fontSize: 15,
-            boxShadow: generating ? "none" : "0 10px 30px rgba(11,57,84,0.25)",
+            cursor: loading ? "not-allowed" : "pointer", fontSize: 15,
+            boxShadow: loading ? "none" : "0 10px 30px rgba(11,57,84,0.25)",
             transition: "all 0.3s", display: "flex", alignItems: "center", gap: 10
           }}
         >
-          {generating ? (
+          {loading ? (
             <><div className="bulb-loader white small" /><span>Generating Flashcards...</span></>
           ) : "Generate Flashcards"}
         </button>
-        {generating && (
+        {loading && (
           <p style={{ color: "#94a3b8", fontSize: 13, margin: 0 }}>Extracting concepts, definitions, formulas & examples...</p>
         )}
       </div>
@@ -145,10 +131,6 @@ export default function FlashcardPanel({ contentId, concept, videoId, t }) {
             style={{ padding: "6px 12px", background: "white", border: "1px solid #e2e8f0", borderRadius: 8, cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#0B3954", display: "flex", alignItems: "center", gap: 4 }}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
             Shuffle
-          </button>
-          <button onClick={handleGenerate} disabled={generating} title="Regenerate"
-            style={{ padding: "6px 12px", background: "white", border: "1px solid #e2e8f0", borderRadius: 8, cursor: generating ? "not-allowed" : "pointer", fontSize: 13, fontWeight: 600, color: "#0B3954", opacity: generating ? 0.5 : 1 }}>
-            Regenerate
           </button>
         </div>
       </div>

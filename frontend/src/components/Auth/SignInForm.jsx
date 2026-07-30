@@ -2,7 +2,6 @@ import { useState } from "react";
 import { auth } from "../../config/firebase";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
-<<<<<<< HEAD
 import { useTheme } from "../../context/ThemeContext";
 import { translations } from "../../utils/translations";
 
@@ -10,11 +9,6 @@ import { translations } from "../../utils/translations";
 function SigninForm() {
   const { language } = useTheme();
   const t = translations[language];
-=======
-
-
-function SigninForm() {
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -66,22 +60,14 @@ function SigninForm() {
       }}
     >
       <h2 style={{ fontSize: "26px", fontWeight: "600" }}>
-<<<<<<< HEAD
         {t.welcomeBack}
-=======
-        Welcome Back!
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       </h2>
 
 
       <input
         name="email"
         type="email"
-<<<<<<< HEAD
         placeholder={t.enterEmail}
-=======
-        placeholder="Enter your email"
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         onChange={handleChange}
         required
         style={inputStyle}
@@ -91,11 +77,7 @@ function SigninForm() {
       <input
         name="password"
         type="password"
-<<<<<<< HEAD
         placeholder={t.enterPassword}
-=======
-        placeholder="Enter your password"
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         onChange={handleChange}
         required
         style={inputStyle}
@@ -103,30 +85,18 @@ function SigninForm() {
 
 
       <button type="submit" style={buttonStyle}>
-<<<<<<< HEAD
         {t.signIn}
-=======
-        Sign In
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
       </button>
 
 
       {/* 🔗 LINK TO SIGNUP */}
       <p style={{ textAlign: "center", marginTop: "10px", fontSize: "18px" }}>
-<<<<<<< HEAD
         {t.dontHaveAccount}{" "}
-=======
-        Don’t have an account?{" "}
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         <span
           onClick={() => navigate("/signup")}
           style={{ color: "#0B3954", cursor: "pointer", fontWeight: "500",textDecoration:"underline" }}
         >
-<<<<<<< HEAD
           {t.signUp}
-=======
-          Sign up
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
         </span>
       </p>
     </form>

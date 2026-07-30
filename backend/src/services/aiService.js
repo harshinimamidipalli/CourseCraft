@@ -242,11 +242,6 @@ function parseGeminiJsonResponse(rawText) {
 }
 
 async function validateEducationalContent(query) {
-<<<<<<< HEAD
-=======
-    console.log("🧠 Brain Validating Query (AI):", query);
-    
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
     if (!query || typeof query !== 'string' || query.length < 3) {
         return {
             isEducational: null,
@@ -255,7 +250,6 @@ async function validateEducationalContent(query) {
         };
     }
 
-<<<<<<< HEAD
     const lower = query.toLowerCase();
     const isNonEdu = NON_EDUCATIONAL_KEYWORDS.some(kw => lower.includes(kw));
 
@@ -272,100 +266,6 @@ async function validateEducationalContent(query) {
         confidence: 0.95,
         reason: "This is an educational topic."
     };
-=======
-    const hasKey = brainKey && brainKey !== "YOUR_GEMINI_API_KEY_HERE";
-    if (!hasKey) {
-        console.error("⚠️ Gemini API key is missing. Unable to validate topic.");
-        return {
-            isEducational: null,
-            error: true,
-            reason: "Unable to validate the topic at the moment. Please try again."
-        };
-    }
-
-    try {
-        const model = brainAI.getGenerativeModel({
-            model: "gemini-3-flash-preview",
-            generationConfig: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                    type: "object",
-                    properties: {
-                        isEducational: {
-                            type: "boolean",
-                            description: "True if the topic is academic, educational, skill-based, professional development, vocational, or educational art/craft. False if the topic is purely for leisure, pop-culture entertainment, movies, fictional characters, celebrity gossip, or casual sports."
-                        },
-                        confidence: {
-                            type: "number",
-                            description: "Confidence score between 0.0 and 1.0."
-                        },
-                        reason: {
-                            type: "string",
-                            description: "A short user-facing explanation of why this topic is educational or not."
-                        }
-                    },
-                    required: ["isEducational", "confidence", "reason"]
-                }
-            }
-        });
-
-        const prompt = `
-You are an educational topic classifier.
-
-Determine whether the user's query is suitable for generating an educational learning course.
-
-Return ONLY valid JSON.
-
-Example format:
-{"isEducational":true,"confidence":0.98,"reason":"This is a computer science concept."}
-
-Example format:
-{"isEducational":false,"confidence":0.97,"reason":"This is not a learnable academic topic."}
-
-Use true for educational topics such as: REST APIs, Binary Trees, Operating Systems, Newton's Laws, Photosynthesis, Python, Java, Calculus, Machine Learning, Database Normalization, Organic Chemistry.
-Use false for non-educational topics such as: Pizza, Virat Kohli, Ronaldo, Netflix, IPL, Meme, WhatsApp Status, Funny Videos.
-If the topic is educational but broad, return {"isEducational": true, "confidence": 0.75, "reason": "This is an educational topic."}
-
-User query: "${query}"
-`;
-
-        console.log("🧾 Gemini request payload", { query, prompt });
-
-        const result = await model.generateContent(prompt);
-        const response = await result.response;
-        const rawText = response.text ? response.text() : "";
-        console.log("📦 Raw Gemini response", rawText);
-
-        const analysis = parseGeminiJsonResponse(rawText);
-        if (analysis.error) {
-            console.error("⚠️ Gemini returned invalid JSON:", rawText);
-            return {
-                isEducational: null,
-                error: true,
-                reason: "Unable to validate the topic at the moment. Please try again."
-            };
-        }
-
-        const parsedDecision = {
-            isEducational: Boolean(analysis.isEducational),
-            confidence: typeof analysis.confidence === "number" ? analysis.confidence : null,
-            reason: typeof analysis.reason === "string" && analysis.reason.trim()
-                ? analysis.reason
-                : (Boolean(analysis.isEducational) ? "This topic appears to be educational." : "This topic does not appear to be educational.")
-        };
-
-        console.log("✅ Parsed decision", parsedDecision);
-        return parsedDecision;
-
-    } catch (err) {
-        console.error("❌ AI Validation Error:", err.message);
-        return {
-            isEducational: null,
-            error: true,
-            reason: "Unable to validate the topic at the moment. Please try again."
-        };
-    }
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 }
 
 module.exports = {

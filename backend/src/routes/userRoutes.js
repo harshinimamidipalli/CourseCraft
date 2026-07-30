@@ -61,20 +61,12 @@ router.get("/get-courses/:uid", async (req, res) => {
   try {
     const { uid } = req.params;
     
-<<<<<<< HEAD
     // 1. Get all courses (newest first)
     const { data: courses, error: courseError } = await supabase
       .from("courses")
       .select("*")
       .eq("firebase_uid", uid)
       .order("created_at", { ascending: false });
-=======
-    // 1. Get all courses
-    const { data: courses, error: courseError } = await supabase
-      .from("courses")
-      .select("*")
-      .eq("firebase_uid", uid);
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
     if (courseError) return res.status(400).json({ error: courseError.message });
 
@@ -367,15 +359,9 @@ router.post("/course/:courseId/revision/initialize", async (req, res) => {
       return res.status(400).json({ error: "Course not found" });
     }
 
-<<<<<<< HEAD
     // Call Gemini to consolidate notes
     const combinedRawNotes = notesList.join("\n\n---\n\n");
     const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-=======
-    // Call Gemini to consolidate notes using gemini-2.5-flash
-    const combinedRawNotes = notesList.join("\n\n---\n\n");
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
->>>>>>> 5f8594a955db26b8e5282e9d4dbc04d343ad5e15
 
     console.log(`🤖 Lazy consolidating notes for course: ${courseId}`);
     const summarizePrompt = `

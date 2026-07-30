@@ -1,4 +1,22 @@
-require("dotenv").config();
+const path = require("path");
+const fs = require("fs");
+let currentDir = __dirname;
+let envPath = null;
+while (currentDir) {
+  const checkPath = path.join(currentDir, ".env");
+  if (fs.existsSync(checkPath)) {
+    envPath = checkPath;
+    break;
+  }
+  const parentDir = path.dirname(currentDir);
+  if (parentDir === currentDir) break;
+  currentDir = parentDir;
+}
+if (envPath) {
+  require("dotenv").config({ path: envPath });
+} else {
+  require("dotenv").config();
+}
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
