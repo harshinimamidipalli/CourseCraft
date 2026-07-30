@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@700&family=Montserrat:wght@700&family=Playfair+Display:wght@700&family=Space+Mono:wght@700&display=swap');
+
+:root {
+  --bg-color: #f8faff;
+  --text-color: #0B3954;
+  --card-bg: #ffffff;
+  --border-color: #e2e8f0;
+  --secondary-text: #64748b;
+  --nav-bg: rgba(255, 255, 255, 0.85);
+}
+
+[data-theme='dark'] {
+  --bg-color: #0f172a;
+  --text-color: #f8fafc;
+  --card-bg: #1e293b;
+  --border-color: #334155;
+  --secondary-text: #94a3b8;
+  --nav-bg: rgba(15, 23, 42, 0.85);
+}
+
+/* GLOBAL STYLES */
+body {
+  margin: 0;
+  background-color: var(--bg-color) !important;
+  color: var(--text-color) !important;
+  scroll-behavior: smooth;
+  font-family: 'Inter', 'Poppins', sans-serif;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+/* luxury grain */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: url("https://grainy-gradients.vercel.app/noise.svg");
+  opacity: 0.05;
+  pointer-events: none;
+}
+
+.feature-container {
+  height: 200px;
+  overflow: hidden;
+  margin-top: 30px;
+}
+
+.feature-slider {
+  display: flex;
+  flex-direction: column;
+  animation: scrollUp 10s linear infinite;
+}
+
+.feature-card {
+  background: var(--card-bg);
+  color: var(--text-color);
+  padding: 12px 20px;
+  margin: 10px 0;
+  border-radius: 8px;
+  font-weight: 500;
+  text-align: center;
+  border: 1px solid var(--border-color);
+}
+
+@keyframes scrollUp {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+
+/* 💡 GLOBAL BULB LOADER SYSTEM */
+.bulb-loader {
+  width: 14px;
+  height: 14px;
+  background: var(--text-color);
+  border-radius: 50%;
+  animation: bulbGlowRec 1.2s ease-in-out infinite;
+}
+
+.bulb-loader.white {
+  background: #fff;
+  animation: bulbGlowWhite 1.2s ease-in-out infinite;
+}
+
+.bulb-loader.big {
+  width: 24px;
+  height: 24px;
+}
+
+@keyframes bulbGlowRec {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); box-shadow: 0 0 0px rgba(11,57,84,0); }
+  50% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 20px rgba(11,57,84,0.4); }
+}
+
+@keyframes bulbGlowWhite {
+  0%, 100% { opacity: 0.3; transform: scale(0.8); box-shadow: 0 0 0px rgba(255,255,255,0); }
+  50% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 20px rgba(255,255,255,0.8); }
+}
