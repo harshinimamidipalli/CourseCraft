@@ -60,7 +60,7 @@ function SignupForm() {
         age: parseInt(formData.age),
         language: JSON.stringify([formData.language]),
         educationLevel: formData.educationLevel,
-        videoType: JSON.stringify(["Animated"])
+        videoType: JSON.stringify([])
       });
 
       alert(t.signupSuccessful);

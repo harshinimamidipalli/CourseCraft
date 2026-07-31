@@ -452,6 +452,16 @@ const CourseDetailPage = () => {
                       contentId={activeVideo.id}
                       concept={activeVideo.title}
                       videoId={activeVideo.video_id}
+                      initialFlashcards={activeVideo.flashcards}
+                      onGenerated={(cards) => {
+                        setActiveVideo(prev => ({ ...prev, flashcards: cards }));
+                        setCourse(prev => ({
+                          ...prev,
+                          course_content: (prev.course_content || []).map(v =>
+                            v.video_id === activeVideo.video_id ? { ...v, flashcards: cards } : v
+                          )
+                        }));
+                      }}
                       t={t}
                     />
                   </div>

@@ -15,7 +15,6 @@ const Profile = () => {
   const [userData, setUserData] = useState(null);
   const [saved, setSaved] = useState(false);
   const [languages, setLanguages] = useState([]);
-  const [videoTypes, setVideoTypes] = useState([]);
 
   const toggleSelection = (value, state, setState) => {
     if (state.includes(value)) {
@@ -30,7 +29,7 @@ const Profile = () => {
     axios.post("http://localhost:5001/api/users/update-preferences", {
       uid: auth.currentUser.uid,
       languages,
-      videoTypes
+      videoTypes: []
     })
     .then(() => {
       setSaved(true);
@@ -57,14 +56,6 @@ const Profile = () => {
                 setLanguages(Array.isArray(parsed) ? parsed : [data.language]);
               } catch (e) {
                 setLanguages(data.language.split(",").map(s => s.trim()));
-              }
-            }
-            if (data.video_type) {
-              try {
-                const parsed = JSON.parse(data.video_type);
-                setVideoTypes(Array.isArray(parsed) ? parsed : [data.video_type]);
-              } catch (e) {
-                setVideoTypes(data.video_type.split(",").map(s => s.trim()));
               }
             }
           })
@@ -167,16 +158,6 @@ const Profile = () => {
                 {["English", "Hindi"].map((lang) => (
                   <div key={lang} className={`option ${languages.includes(lang) ? "active" : ""}`} onClick={() => toggleSelection(lang, languages, setLanguages)} style={{ color: "var(--text-color)", border: "1px solid var(--border-color)", background: languages.includes(lang) ? "rgba(11,57,84,0.1)" : "none" }}>
                     {lang}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="pref-section">
-              <p style={{color: "var(--text-color)"}}>{t.videoType}</p>
-              <div className="options">
-                {["Whiteboard", "Animated", "Digital Screen"].map((type) => (
-                  <div key={type} className={`option ${videoTypes.includes(type) ? "active" : ""}`} onClick={() => toggleSelection(type, videoTypes, setVideoTypes)} style={{ color: "var(--text-color)", border: "1px solid var(--border-color)", background: videoTypes.includes(type) ? "rgba(11,57,84,0.1)" : "none" }}>
-                    {type}
                   </div>
                 ))}
               </div>

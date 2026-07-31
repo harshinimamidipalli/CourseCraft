@@ -15,8 +15,18 @@ const TYPE_ICONS = {
   example: "🔬",
 };
 
-export default function FlashcardPanel({ contentId, concept, videoId, t }) {
-  const [flashcards, setFlashcards] = useState([]);
+export default function FlashcardPanel({ contentId, concept, videoId, initialFlashcards, onGenerated, t }) {
+  const parseFlashcards = (raw) => {
+    if (!raw) return [];
+    try {
+      const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const [flashcards, setFlashcards] = useState(() => parseFlashcards(initialFlashcards));
   const [loading, setLoading] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -27,8 +37,11 @@ export default function FlashcardPanel({ contentId, concept, videoId, t }) {
   const total = cardList.length;
 
   useEffect(() => {
-    if (contentId) fetchFlashcards();
-  }, [contentId]);
+    setFlashcards(parseFlashcards(initialFlashcards));
+    setShuffled([]);
+    setCurrentIdx(0);
+    setFlipped(false);
+  }, [contentId, initialFlashcards]);
 
   useEffect(() => {
     const handler = (e) => {
@@ -51,6 +64,9 @@ export default function FlashcardPanel({ contentId, concept, videoId, t }) {
       setShuffled([]);
       setCurrentIdx(0);
       setFlipped(false);
+      if (onGenerated) {
+        onGenerated(cards);
+      }
     } catch { }
     setLoading(false);
   };
@@ -88,7 +104,12 @@ export default function FlashcardPanel({ contentId, concept, videoId, t }) {
   if (flashcards.length === 0) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "60px 20px", gap: "20px", textAlign: "center" }}>
-        <div style={{ width: 60, height: 60, background: "linear-gradient(135deg, #0B3954, #1a6a8a)", borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28 }}>🃏</div>
+        <div style={{ width: 60, height: 60, background: "linear-gradient(135deg, #0B3954, #1a6a8a)", borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+          </svg>
+        </div>
         <h3 style={{ color: "#0B3954", fontWeight: 800, margin: 0, fontSize: 20 }}>No Flashcards Yet</h3>
         <p style={{ color: "#94a3b8", margin: 0, maxWidth: 320, lineHeight: 1.6 }}>
           Generate AI-powered flashcards to help you memorize concepts, definitions, formulas, and examples from this lesson.
