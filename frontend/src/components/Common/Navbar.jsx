@@ -30,6 +30,7 @@ const Navbar = ({ activePage = "" }) => {
     { label: t.dashboard, path: "/dashboard", id: "dashboard" },
     { label: t.recommendations, path: "/recommendations", id: "recommendations" },
     { label: t.myPlan, path: "/plan", id: "plan" },
+    { label: `${t.rewards || "Rewards"}`, path: "/rewards", id: "rewards" },
   ];
 
   return (

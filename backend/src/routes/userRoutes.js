@@ -592,4 +592,137 @@ router.post("/update-preferences", async (req, res) => {
   }
 });
 
+// ✅ GET USER REWARDS, RANK, AND MASTERED SKILLS
+router.get("/rewards/:uid", async (req, res) => {
+  try {
+    const { uid } = req.params;
+
+    // 1. Fetch all users for ranking
+    const { data: allUsers, error: usersErr } = await supabase
+      .from("users")
+      .select("firebase_uid, first_name, last_name");
+    
+    if (usersErr) throw usersErr;
+
+    // 2. Fetch all courses
+    const { data: allCourses, error: coursesErr } = await supabase
+      .from("courses")
+      .select("id, firebase_uid, concept, revision_completed, revision_stage");
+
+    if (coursesErr) throw coursesErr;
+
+    // Count completed courses per user (revision_completed = true or revision_stage >= 4)
+    const completedCoursesPerUser = {};
+    allCourses.forEach(c => {
+      const isCompleted = c.revision_completed === true || c.revision_completed === 'true' || Number(c.revision_stage || 0) >= 4;
+      if (isCompleted) {
+        completedCoursesPerUser[c.firebase_uid] = (completedCoursesPerUser[c.firebase_uid] || 0) + 1;
+      }
+    });
+
+    // Map users to leaderboard entries
+    const leaderboard = allUsers.map(user => {
+      const completedCount = completedCoursesPerUser[user.firebase_uid] || 0;
+      return {
+        firebase_uid: user.firebase_uid,
+        name: `${user.first_name || ""} ${user.last_name || ""}`.trim() || "Anonymous User",
+        points: completedCount * 100
+      };
+    });
+
+    // Sort leaderboard: 
+    // 1. By points descending
+    // 2. If points are tied, prioritize the current user to guarantee they appear on the leaderboard
+    // 3. Otherwise, sort alphabetically by name
+    leaderboard.sort((a, b) => {
+      if (b.points !== a.points) {
+        return b.points - a.points;
+      }
+      if (a.firebase_uid === uid) return -1;
+      if (b.firebase_uid === uid) return 1;
+      return a.name.localeCompare(b.name);
+    });
+
+    // Compute ranks (Sequential Position Ranking)
+    leaderboard.forEach((entry, index) => {
+      entry.rank = index + 1;
+    });
+
+    // Find current user stats
+    const currentUserEntry = leaderboard.find(entry => entry.firebase_uid === uid);
+    const userPoints = currentUserEntry ? currentUserEntry.points : 0;
+    const userRank = currentUserEntry ? currentUserEntry.rank : leaderboard.length + 1;
+
+    // 4. Identify courses for this user that are mastered
+    const userCourses = allCourses.filter(c => c.firebase_uid === uid);
+    const masteredCourses = userCourses.filter(c => c.revision_completed === true || c.revision_completed === 'true' || Number(c.revision_stage || 0) >= 4);
+    const masteredConcepts = [...new Set(masteredCourses.map(c => c.concept))];
+
+    // 5. Generate booming skills dynamically via Gemini
+    // Predefined dictionary of high-quality precise skills for common CourseCraft topics
+    const PREDEFINED_SKILLS = {
+      "rest apis": ["Endpoints", "HTTP Methods", "JSON", "Routing"],
+      "prompt engineering": ["LLM Context", "System Prompts", "Few-Shot Prompts", "Chaining"],
+      "git rebase": ["Version Control", "Commits", "Conflict Resolution", "Squashing"],
+      "docker": ["Containers", "Images", "Dockerfiles", "Volumes"],
+      "sql joins": ["SQL Queries", "Inner Join", "Left/Right Join", "Index Tuning"],
+      "linked lists": ["Data Structures", "Nodes", "Traversal", "Memory Pointers"],
+      "vector search": ["Embeddings", "ANN Search", "Vector Databases", "Similarity"],
+      "rag": ["Retrieval", "Context Injection", "Vector DB", "LLM Integration"],
+      "caching": ["Redis / Memcached", "Cache Invalidation", "TTL", "Latency Optimization"]
+    };
+
+    // Fast helper to generate skills
+    const getBoomingSkills = async (concept) => {
+      const normalizedConcept = concept.trim().toLowerCase();
+      if (PREDEFINED_SKILLS[normalizedConcept]) {
+        return PREDEFINED_SKILLS[normalizedConcept];
+      }
+
+      if (!geminiKey) {
+        return [concept, "Implementation", "Optimization"];
+      }
+      try {
+        const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+        const prompt = `Identify 3-4 precise, trending, short sub-skills associated with "${concept}". Each skill must be a single word or short phrase (e.g. ["Hooks", "Redux", "Next.js"]). Respond with ONLY a valid JSON array of strings. Do not include any explanation or markdown formatting.`;
+        
+        // Race the Gemini API call with a 3-second timeout to prevent hangs
+        const result = await Promise.race([
+          model.generateContent(prompt),
+          new Promise((_, reject) => setTimeout(() => reject(new Error("Gemini API request timed out")), 3000))
+        ]);
+
+        const text = result.response.text().trim();
+        let cleanedText = text;
+        if (cleanedText.startsWith("```")) {
+          cleanedText = cleanedText.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+        }
+        return JSON.parse(cleanedText);
+      } catch (err) {
+        console.error("Error generating booming skills for " + concept + ":", err);
+        return [concept, "Implementation", "Optimization"];
+      }
+    };
+
+    // Process concepts in parallel
+    const skillsPromises = masteredConcepts.map(async (concept) => {
+      const skills = await getBoomingSkills(concept);
+      return { concept, skills };
+    });
+    const skillsList = await Promise.all(skillsPromises);
+
+    res.json({
+      points: userPoints,
+      rank: userRank,
+      totalUsers: leaderboard.length,
+      leaderboard: leaderboard.slice(0, 10), // Limit top 10 for leaderboard presentation
+      skills: skillsList
+    });
+
+  } catch (err) {
+    console.error("❌ Server error in rewards endpoint:", err);
+    res.status(500).json({ error: err.message || "Server error" });
+  }
+});
+
 module.exports = router;

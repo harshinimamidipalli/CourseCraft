@@ -20,6 +20,7 @@ import CourseDetailPage from "./pages/Dashboard/CourseDetailPage";
 import QuizPage from "./pages/AIGenerate/QuizPage";
 import NotesPage from "./pages/AIGenerate/NotesPage";
 import RevisionExperiencePage from "./pages/AIGenerate/RevisionExperiencePage";
+import Rewards from "./pages/Rewards/Rewards";
 
 // 🛡️ PROTECTED ROUTE COMPONENT
 const ProtectedRoute = ({ children }) => {
@@ -67,6 +68,7 @@ function App() {
         <Route path="/recommendations" element={<ProtectedRoute><Recommendations /></ProtectedRoute>} />
         <Route path="/plan" element={<ProtectedRoute><MyPlan /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/rewards" element={<ProtectedRoute><Rewards /></ProtectedRoute>} />
         <Route path="/ai-crafting" element={<ProtectedRoute><AICraftingPage /></ProtectedRoute>} />
         <Route path="/quiz/:contentId" element={<ProtectedRoute><QuizPage /></ProtectedRoute>} />
         <Route path="/notes/:contentId" element={<ProtectedRoute><NotesPage /></ProtectedRoute>} />
