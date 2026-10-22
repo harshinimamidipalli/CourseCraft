@@ -37,7 +37,7 @@ const Rewards = () => {
     try {
       setLoading(true);
       setError(null);
-      const res = await axios.get(`http://localhost:5001/api/users/rewards/${uid}`);
+      const res = await axios.get(`/api/users/rewards/${uid}`);
       setData(res.data);
     } catch (err) {
       console.error("Error fetching rewards:", err);

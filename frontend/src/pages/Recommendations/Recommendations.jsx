@@ -41,8 +41,8 @@ const Recommendations = () => {
       
       // 1. Fetch profile and course history instantly
       const [profileRes, coursesRes] = await Promise.all([
-        axios.get(`http://localhost:5001/api/users/get-user/${uid}`),
-        axios.get(`http://localhost:5001/api/users/watched-topics/${uid}`),
+        axios.get(`/api/users/get-user/${uid}`),
+        axios.get(`/api/users/watched-topics/${uid}`),
       ]);
 
       const profile = profileRes.data;
@@ -52,7 +52,7 @@ const Recommendations = () => {
       setCourseCount(courses.length);
 
       // 2. Fetch AI recommendations (takes 2-4 seconds)
-      const recsRes = await axios.get(`http://localhost:5001/api/users/personalized-recommendations/${uid}`);
+      const recsRes = await axios.get(`/api/users/personalized-recommendations/${uid}`);
       const aiRecs = recsRes.data;
 
       if (aiRecs && aiRecs.length > 0) {

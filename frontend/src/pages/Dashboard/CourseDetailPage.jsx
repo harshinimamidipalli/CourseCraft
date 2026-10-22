@@ -50,7 +50,7 @@ const CourseDetailPage = () => {
 
   const fetchUserStatus = async (uid) => {
     try {
-      const res = await axios.get(`http://localhost:5001/api/users/get-user/${uid}`);
+      const res = await axios.get(`/api/users/get-user/${uid}`);
       setUserData(res.data);
     } catch (e) {
       console.error("Failed to fetch user status", e);
@@ -59,7 +59,7 @@ const CourseDetailPage = () => {
 
   const fetchCourseDetails = async (uid) => {
     try {
-      const res = await axios.get(`http://127.0.0.1:5001/api/users/get-courses/${uid}`);
+      const res = await axios.get(`/api/users/get-courses/${uid}`);
       const found = res.data.find(c => c.id === courseId);
       if (found) {
         setCourse(found);
@@ -81,7 +81,7 @@ const CourseDetailPage = () => {
   const handleDeleteVideo = async (videoId) => {
     if (!window.confirm(t.deleteVideoConfirm)) return;
     try {
-      await axios.post(`http://localhost:5001/api/users/delete-video/${courseId}/${videoId}`);
+      await axios.post(`/api/users/delete-video/${courseId}/${videoId}`);
       fetchCourseDetails(auth.currentUser.uid);
       if (activeVideo?.video_id === videoId) setActiveVideo(null);
     } catch (e) {
@@ -94,7 +94,7 @@ const CourseDetailPage = () => {
     if (!activeVideo) return;
     setGeneratingNotes(true);
     try {
-      const res = await axios.post("http://localhost:5001/api/youtube/notes", {
+      const res = await axios.post("/api/youtube/notes", {
         contentId: activeVideo.id,
         concept: activeVideo.title,
         videoId: activeVideo.video_id
@@ -118,7 +118,7 @@ const CourseDetailPage = () => {
     if (!activeVideo) return;
     setGeneratingSummary(true);
     try {
-      const res = await axios.post("http://localhost:5001/api/youtube/summary", {
+      const res = await axios.post("/api/youtube/summary", {
         contentId: activeVideo.id,
         concept: activeVideo.title,
         videoId: activeVideo.video_id

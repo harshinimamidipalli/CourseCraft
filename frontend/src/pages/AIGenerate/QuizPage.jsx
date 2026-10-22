@@ -27,7 +27,7 @@ export default function QuizPage() {
   useEffect(() => {
     const fetchQuiz = async () => {
       try {
-        const res = await axios.post("http://localhost:5001/api/quiz/generate", {
+        const res = await axios.post("/api/quiz/generate", {
           contentId,
           concept,
           duration_sec
@@ -64,7 +64,7 @@ export default function QuizPage() {
 
   const finishQuiz = async () => {
     try {
-      await axios.post("http://localhost:5001/api/quiz/save-results", {
+      await axios.post("/api/quiz/save-results", {
         contentId,
         score,
         total: quiz.length,
@@ -72,7 +72,7 @@ export default function QuizPage() {
       });
 
       if (revisionMode && courseId) {
-        await axios.post(`http://localhost:5001/api/users/course/${courseId}/revision/complete`, {
+        await axios.post(`/api/users/course/${courseId}/revision/complete`, {
           stage: revisionStage || 1
         });
       }

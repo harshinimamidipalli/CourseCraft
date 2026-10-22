@@ -22,7 +22,7 @@ const EditProfile = () => {
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
       if (user) {
-        axios.get(`http://localhost:5001/api/users/get-user/${user.uid}`)
+        axios.get(`/api/users/get-user/${user.uid}`)
           .then((res) => {
             const data = res.data;
             setForm({
@@ -72,7 +72,7 @@ const EditProfile = () => {
       console.warn("Firebase profile update failed:", authErr);
     }
 
-    axios.post("http://localhost:5001/api/users/update-profile", {
+    axios.post("/api/users/update-profile", {
       uid: auth.currentUser.uid,
       firstName,
       lastName,

@@ -56,7 +56,7 @@ export default function FlashcardPanel({ contentId, concept, videoId, initialFla
   const fetchFlashcards = async () => {
     setLoading(true);
     try {
-      const res = await axios.post("http://localhost:5001/api/flashcards/generate", {
+      const res = await axios.post("/api/flashcards/generate", {
         contentId, concept, videoId
       });
       const cards = res.data.flashcards || [];

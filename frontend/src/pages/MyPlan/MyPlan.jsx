@@ -22,7 +22,7 @@ const MyPlan = () => {
   }, []);
 
   const fetchUser = () => {
-    axios.get(`http://localhost:5001/api/users/get-user/${auth.currentUser.uid}`)
+    axios.get(`/api/users/get-user/${auth.currentUser.uid}`)
       .then((res) => setUserData(res.data))
       .catch((err) => console.error("User fetch error:", err));
   };
@@ -49,7 +49,7 @@ const MyPlan = () => {
 
     try {
       // 1. Create order on backend
-      const orderRes = await axios.post("http://localhost:5001/api/payments/create-order", {
+      const orderRes = await axios.post("/api/payments/create-order", {
         amount: 1, // INR 1
         currency: "INR"
       });
@@ -66,7 +66,7 @@ const MyPlan = () => {
         handler: async function (response) {
           // 2. Verify payment on backend
           try {
-            const verifyRes = await axios.post("http://localhost:5001/api/payments/verify-payment", {
+            const verifyRes = await axios.post("/api/payments/verify-payment", {
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,

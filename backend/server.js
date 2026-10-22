@@ -21,16 +21,16 @@ if (envPath) {
 const express = require("express");
 const cors = require("cors");
 
+console.log("🛠️ ENV CHECK: SUPABASE_URL is", process.env.SUPABASE_URL ? "Loaded ✅" : "Missing ❌");
+console.log("🛠️ ENV CHECK: SUPABASE_KEY is", process.env.SUPABASE_KEY ? "Loaded ✅" : "Missing ❌");
+
 const app = express(); // ✅ CREATE APP FIRST
 
 // ✅ CORS (ALLOW FRONTEND)
 app.use(cors({
   origin: function(origin, callback) {
-    if (!origin || origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
-      callback(null, true);
-    } else {
-      callback(new Error("Not allowed by CORS"));
-    }
+    // Allow any origin for production and local development
+    callback(null, true);
   },
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
@@ -65,10 +65,24 @@ app.use("/api/users", userRoutes);
 const paymentRoutes = require("./src/routes/paymentRoutes");
 app.use("/api/payments", paymentRoutes);
 
-// ✅ ROOT TEST
-app.get("/", (req, res) => {
-  res.status(200).send("Backend is running 🚀");
-});
+// ✅ SERVE FRONTEND (For Docker / Production)
+const buildPath = path.join(__dirname, "../frontend/build");
+if (fs.existsSync(buildPath)) {
+  console.log("✅ Serving frontend from", buildPath);
+  app.use(express.static(buildPath));
+  app.use((req, res) => {
+    if (!req.path.startsWith('/api')) {
+      res.sendFile(path.join(buildPath, "index.html"));
+    } else {
+      res.status(404).json({ error: "API route not found" });
+    }
+  });
+} else {
+  // ✅ ROOT TEST FALLBACK
+  app.get("/", (req, res) => {
+    res.status(200).send("Backend is running (Frontend build not found) 🚀");
+  });
+}
 
 // ✅ START SERVER
 const PORT = process.env.PORT || 5001;

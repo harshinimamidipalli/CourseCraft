@@ -53,11 +53,11 @@ const Dashboard = () => {
   const fetchDashboardData = (uid) => {
     setLoading(true);
 
-    axios.get(`http://localhost:5001/api/users/get-user/${uid}`)
+    axios.get(`/api/users/get-user/${uid}`)
       .then((res) => setUserData(res.data))
       .catch((err) => console.error("User fetch error:", err));
 
-    axios.get(`http://localhost:5001/api/users/get-courses/${uid}`)
+    axios.get(`/api/users/get-courses/${uid}`)
       .then((res) => { setCourses(res.data); setLoading(false); })
       .catch((err) => { console.error("Courses fetch error:", err); setLoading(false); });
   };
@@ -65,7 +65,7 @@ const Dashboard = () => {
   const handleDeleteCourse = async (courseId) => {
     if (!window.confirm("Are you sure you want to delete this entire course? This cannot be undone.")) return;
     try {
-      await axios.post(`http://localhost:5001/api/users/delete-course/${courseId}`);
+      await axios.post(`/api/users/delete-course/${courseId}`);
       if (auth.currentUser) fetchDashboardData(auth.currentUser.uid);
     } catch (e) {
       console.error(e);

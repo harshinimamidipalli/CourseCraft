@@ -22,7 +22,7 @@ export default function NotesPage() {
   useEffect(() => {
     const fetchNotes = async () => {
       try {
-        const res = await axios.post("http://localhost:5001/api/youtube/notes", {
+        const res = await axios.post("/api/youtube/notes", {
           contentId,
           concept,
           videoId

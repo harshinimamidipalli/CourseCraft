@@ -52,7 +52,7 @@ function SignupForm() {
       console.log("Firebase user created:", uid);
 
       // 🔹 Send to backend (Supabase)
-      await axios.post("http://localhost:5001/api/users/create-user", {
+      await axios.post("/api/users/create-user", {
         uid,
         firstName: formData.firstName,
         lastName: formData.lastName,

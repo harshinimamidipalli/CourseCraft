@@ -18,7 +18,7 @@ const Navbar = ({ activePage = "" }) => {
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
       if (user) {
-        axios.get(`http://localhost:5001/api/users/get-user/${user.uid}`)
+        axios.get(`/api/users/get-user/${user.uid}`)
           .then((res) => setUserData(res.data))
           .catch((err) => console.error("Navbar user fetch error:", err));
       }

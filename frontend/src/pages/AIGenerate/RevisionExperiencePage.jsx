@@ -45,7 +45,7 @@ export default function RevisionExperiencePage() {
         setLoading(false);
         return;
       }
-      const res = await axios.get(`http://localhost:5001/api/users/get-courses/${user.uid}`);
+      const res = await axios.get(`/api/users/get-courses/${user.uid}`);
       let foundCourse = res.data.find(c => c.id === courseId);
       
       if (foundCourse) {
@@ -61,7 +61,7 @@ export default function RevisionExperiencePage() {
           setInitializingCourse(true);
           try {
             console.log("🛠️ Revision notes missing. Lazy initializing course-level revision...");
-            const initRes = await axios.post(`http://localhost:5001/api/users/course/${courseId}/revision/initialize`);
+            const initRes = await axios.post(`/api/users/course/${courseId}/revision/initialize`);
             foundCourse = { ...foundCourse, ...initRes.data.course };
             setCourse(foundCourse);
           } catch (initErr) {
@@ -90,7 +90,7 @@ export default function RevisionExperiencePage() {
     setRevisionFinalized(false);
     
     try {
-      const res = await axios.post("http://localhost:5001/api/quiz/generate", {
+      const res = await axios.post("/api/quiz/generate", {
         courseId: courseId,
         concept: course.concept,
         duration_sec: 600,
@@ -135,7 +135,7 @@ export default function RevisionExperiencePage() {
       const representativeVideoId = course.course_content?.[0]?.id || activeVideo.id;
 
       // 1. Save new results
-      await axios.post("http://localhost:5001/api/quiz/save-results", {
+      await axios.post("/api/quiz/save-results", {
         contentId: representativeVideoId,
         score: finalScore,
         total: newQuiz.length,
@@ -145,7 +145,7 @@ export default function RevisionExperiencePage() {
       });
 
       // 2. Complete revision stage
-      const revRes = await axios.post(`http://localhost:5001/api/users/course/${courseId}/revision/complete`, {
+      const revRes = await axios.post(`/api/users/course/${courseId}/revision/complete`, {
         score: finalScore,
         total: newQuiz.length
       });

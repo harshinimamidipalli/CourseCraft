@@ -6,9 +6,7 @@ const userRoutes = require("./routes/userRoutes");
 const app = express();
 
 // ✅ CORS FIRST
-app.use(cors({
-  origin: "http://localhost:3000",
-}));
+app.use(cors());
 
 // ✅ JSON parser
 app.use(express.json());

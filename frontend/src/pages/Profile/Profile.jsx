@@ -26,7 +26,7 @@ const Profile = () => {
 
   const handleSavePreferences = () => {
     if (!auth.currentUser) return;
-    axios.post("http://localhost:5001/api/users/update-preferences", {
+    axios.post("/api/users/update-preferences", {
       uid: auth.currentUser.uid,
       languages,
       videoTypes: []
@@ -45,7 +45,7 @@ const Profile = () => {
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
       if (user) {
-        axios.get(`http://localhost:5001/api/users/get-user/${user.uid}`)
+        axios.get(`/api/users/get-user/${user.uid}`)
           .then((res) => {
             const data = res.data;
             setUserData(data);
@@ -61,7 +61,7 @@ const Profile = () => {
           })
           .catch((err) => console.error("Error fetching user data:", err));
 
-        axios.get(`http://localhost:5001/api/users/get-courses/${user.uid}`)
+        axios.get(`/api/users/get-courses/${user.uid}`)
           .then((res) => {
             const courses = res.data;
             let completed = 0;

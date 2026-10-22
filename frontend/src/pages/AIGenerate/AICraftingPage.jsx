@@ -55,7 +55,7 @@ export default function AICraftingPage() {
     // Sync with backend if course exists
     if (courseId && videoToDelete?.videoId) {
       try {
-        await axios.post(`http://localhost:5001/api/users/delete-video/${courseId}/${videoToDelete.videoId}`);
+        await axios.post(`/api/users/delete-video/${courseId}/${videoToDelete.videoId}`);
       } catch (err) {
         console.error("Failed to delete video from DB:", err);
       }
@@ -219,7 +219,7 @@ export default function AICraftingPage() {
       console.log("🧭 FRONTEND: calling backend with topic", concept);
       
       // 1. PERFORM SEARCH & VALIDATION FIRST
-      const res = await axios.post("http://localhost:5001/api/youtube", {
+      const res = await axios.post("/api/youtube", {
         concept,
         preferences: { type, feedback: userFeedback, duration, channel, excludeId },
         uid: uid || auth.currentUser?.uid,
@@ -255,7 +255,7 @@ export default function AICraftingPage() {
       if (res.data.success !== false) {
         try {
           if (!currentCourseId) {
-            const courseRes = await axios.post("http://localhost:5001/api/users/create-course", {
+            const courseRes = await axios.post("/api/users/create-course", {
               uid: uid || auth.currentUser?.uid,
               concept,
               videoType: type
@@ -268,14 +268,14 @@ export default function AICraftingPage() {
           if (res.data.queue && res.data.queue.length > 0) {
             await Promise.all(
               res.data.queue.map(v =>
-                axios.post("http://localhost:5001/api/users/save-video", {
+                axios.post("/api/users/save-video", {
                   courseId: currentCourseId,
                   video: v
                 })
               )
             );
           } else if (res.data.bestVideo) {
-            await axios.post("http://localhost:5001/api/users/save-video", {
+            await axios.post("/api/users/save-video", {
               courseId: currentCourseId,
               video: res.data.bestVideo
             });
@@ -335,7 +335,7 @@ export default function AICraftingPage() {
       // Send feedback if rating or text exists
       if (currentRating || currentFeedback) {
         console.log("📊 Saving user feedback to database");
-        await axios.post("http://localhost:5001/api/users/feedback", {
+        await axios.post("/api/users/feedback", {
           uid: uid || auth.currentUser?.uid,
           videoId: previousVideoId,
           rating: currentRating || "neutral",
@@ -362,7 +362,7 @@ export default function AICraftingPage() {
     const targetCid = cid || new URLSearchParams(window.location.search).get("courseId") || courseId;
     if (!userId || !video || !targetCid) return;
     try {
-      const res = await axios.post("http://localhost:5001/api/users/save-video", {
+      const res = await axios.post("/api/users/save-video", {
         uid: userId,
         courseId: targetCid,
         video: { ...video, progress: milestone }
@@ -763,7 +763,7 @@ export default function AICraftingPage() {
                     if (!bestVideo) return;
                     
                     try {
-                      const res = await axios.post("http://localhost:5001/api/users/save-video", {
+                      const res = await axios.post("/api/users/save-video", {
                         uid: userId,
                         courseId: targetCid,
                         video: { ...bestVideo, progress: lastProgress }
