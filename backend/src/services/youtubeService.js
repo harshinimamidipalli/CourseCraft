@@ -57,44 +57,103 @@ function formatNumber(num) {
     return num.toString();
 }
 
+function getPartNumber(title) {
+    if (!title) return 999;
+    const match = title.match(/(?:part|episode|ep|lesson|lecture|chapter|day)\s*#?(\d+)/i);
+    if (match) return parseInt(match[1]);
+    const numMatch = title.match(/#(\d+)/);
+    if (numMatch) return parseInt(numMatch[1]);
+    const slashMatch = title.match(/(\d+)\/\d+/);
+    if (slashMatch) return parseInt(slashMatch[1]);
+    return 999;
+}
+
+const STOP_WORDS = ['how', 'to', 'in', 'the', 'a', 'an', 'is', 'for', 'of', 'and', 'with', 'on', 'what', 'why', 'learn', 'tutorial', 'course', 'guide'];
+
+const QUALIFIERS = [
+    'aptitude', 'reasoning', 'quantitative', 'verbal', 'logical', 'math', 'maths', 'mathematics',
+    'shortcuts', 'tricks', 'tips', 'problems', 'questions', 'solution', 'solutions', 'tutorial', 'course',
+    'lecture', 'lesson', 'class', 'basics', 'basic', 'introduction', 'intro', 'fundamentals',
+    'explained', 'explanation', 'full', 'complete', 'part', 'chapter', 'series', 'practice',
+    'competitive', 'exam', 'exams', 'test', 'tests', 'preparation', 'prep'
+];
+
+function getCoreWords(concept) {
+    const rawWords = (concept || "").toLowerCase().split(/\s+/).map(w => w.trim()).filter(w => w.length > 0);
+    const words = rawWords.filter(w => !STOP_WORDS.includes(w));
+    const core = words.filter(w => !QUALIFIERS.includes(w));
+    if (core.length > 0) return core;
+    if (words.length > 0) return words;
+    return rawWords;
+}
+
 /**
  * ----------------------
  * RELEVANCE ENGINE
  * ----------------------
  */
-function calculateRelevance(video, concept, preferences, profile = {}) {
+function calculateRelevance(video, concept, preferences = {}, profile = {}) {
     const titleLower = video.title.toLowerCase();
     const descLower = (video.description || "").toLowerCase();
     const text = titleLower + " " + descLower;
-    const words = concept.toLowerCase().split(/\s+/);
+    const words = (concept || "").toLowerCase().split(/\s+/).map(w => w.trim()).filter(w => w.length > 0);
+
+    const targetCoreWords = getCoreWords(concept);
+
+    let coreWordMatched = false;
+    let coreWordInTitle = false;
+
+    if (targetCoreWords.length === 0) {
+        coreWordMatched = true;
+    } else {
+        targetCoreWords.forEach(cw => {
+            const singular = (cw.endsWith('s') && cw.length > 3) ? cw.slice(0, -1) : cw;
+            const plural = cw.endsWith('s') ? cw : cw + 's';
+
+            if (text.includes(cw) || text.includes(singular) || text.includes(plural)) {
+                coreWordMatched = true;
+            }
+            if (titleLower.includes(cw) || titleLower.includes(singular) || titleLower.includes(plural)) {
+                coreWordInTitle = true;
+            }
+        });
+    }
 
     let score = 0;
     let wordMatchScore = 0;
 
-    const stopWords = ['how', 'to', 'in', 'the', 'a', 'an', 'is', 'for', 'of', 'and', 'with', 'on', 'what', 'why', 'learn', 'tutorial', 'course', 'guide'];
-
-    // Density of concept words
-    words.forEach(w => {
-        const cleanWord = w.trim().toLowerCase();
-        if (cleanWord.length > 2 && !stopWords.includes(cleanWord)) {
-            let occurrences = text.split(cleanWord).length - 1;
-            // Handle singular fallback for plural query words (e.g. 'clocks' matches 'clock')
-            if (occurrences === 0 && cleanWord.endsWith('s') && cleanWord.length > 3) {
-                const singular = cleanWord.slice(0, -1);
-                occurrences = text.split(singular).length - 1;
-            }
-            wordMatchScore += Math.min(occurrences * 2, 10);
+    // Heavy weighting on core topic words
+    targetCoreWords.forEach(w => {
+        let occurrences = text.split(w).length - 1;
+        const singular = (w.endsWith('s') && w.length > 3) ? w.slice(0, -1) : w;
+        if (occurrences === 0 && singular !== w) {
+            occurrences = text.split(singular).length - 1;
         }
+        wordMatchScore += Math.min(occurrences * 4, 20);
     });
+
+    // Light weighting on generic qualifier words (capped so they never overwhelm core topic)
+    let qualifierScore = 0;
+    words.filter(w => QUALIFIERS.includes(w)).forEach(w => {
+        let occurrences = text.split(w).length - 1;
+        if (occurrences > 0) qualifierScore += 2;
+    });
+    wordMatchScore += Math.min(qualifierScore, 6);
+
     score += wordMatchScore;
+
+    // Substantial bonus if the core topic word is directly in the video title
+    if (coreWordInTitle) {
+        score += 25;
+    }
 
     // Exact concept match
     let exactMatchScore = 0;
-    const conceptLower = concept.toLowerCase();
+    const conceptLower = (concept || "").toLowerCase();
     if (titleLower.includes(conceptLower)) {
-        exactMatchScore += 10;
+        exactMatchScore += 15;
     } else if (conceptLower.endsWith('s') && conceptLower.length > 3 && titleLower.includes(conceptLower.slice(0, -1))) {
-        exactMatchScore += 10;
+        exactMatchScore += 15;
     }
 
     if (descLower.includes(conceptLower)) {
@@ -271,10 +330,15 @@ function calculateRelevance(video, concept, preferences, profile = {}) {
         }
     }
 
+    const hasConceptMatch = coreWordMatched;
+    if (!hasConceptMatch) {
+        score = Math.min(score, 4);
+    }
+
     return {
-        score: Math.min(score / 50, 1),
+        score: Math.min(score / 100, 1),
         filtersSatisfied,
-        hasConceptMatch: (wordMatchScore > 0 || exactMatchScore > 0)
+        hasConceptMatch
     };
 }
 
@@ -608,8 +672,7 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
                         const data = JSON.parse(match[1]);
                         const contents = data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents;
                         
-                        const conceptLower = concept.toLowerCase();
-                        const conceptSingular = conceptLower.endsWith('s') && conceptLower.length > 3 ? conceptLower.slice(0, -1) : conceptLower;
+                        const targetCoreWords = getCoreWords(concept);
                         let matchedPlaylistId = null;
                         
                         contents?.forEach(section => {
@@ -618,9 +681,13 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
                                 if (i.lockupViewModel && i.lockupViewModel.contentType === "LOCKUP_CONTENT_TYPE_PLAYLIST") {
                                     const title = (i.lockupViewModel.metadata?.lockupMetadataViewModel?.title?.content || "").toLowerCase();
                                     const playlistId = i.lockupViewModel.contentId;
-                                     if (!matchedPlaylistId && playlistId && (title.includes(conceptLower) || title.includes(conceptSingular) || conceptLower.includes(title))) {
-                                         matchedPlaylistId = playlistId;
-                                     }
+                                    const matchesCore = targetCoreWords.some(cw => {
+                                        const s = (cw.endsWith('s') && cw.length > 3) ? cw.slice(0, -1) : cw;
+                                        return title.includes(cw) || title.includes(s);
+                                    });
+                                    if (!matchedPlaylistId && playlistId && matchesCore) {
+                                        matchedPlaylistId = playlistId;
+                                    }
                                 }
                             });
                         });
@@ -638,7 +705,7 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
             if (playlistVideos.length > 0) {
                 videos = playlistVideos.map(v => ({
                     ...v,
-                    channelTitle: preferences.channel
+                    channelTitle: v.channelTitle || preferences.channel || "YouTube"
                 }));
             } else {
                 videos = await scrapeYouTube(cleanScraperQuery);
@@ -654,12 +721,31 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
         }
 
         /**
+         * STEP 3.2: EXCLUDE NEGATIVE FEEDBACK UPFRONT
+         */
+        if (context.negativeFeedback && context.negativeFeedback.length > 0) {
+            const initialCount = videos.length;
+            console.log("🔍 AI SEARCH: Exclusion List:", context.negativeFeedback);
+            console.log("🔍 AI SEARCH: Before Filter Count:", initialCount);
+
+            videos = videos.filter(v => {
+                const isExcluded = context.negativeFeedback.includes(v.videoId);
+                if (isExcluded) console.log(`🚫 AI SEARCH: Excluding video: ${v.videoId} - ${v.title}`);
+                return !isExcluded;
+            });
+
+            console.log("🔍 AI SEARCH: After Filter Count:", videos.length);
+        }
+
+        /**
          * STEP 3.5: CASCADING PREFERENCE FILTERS (Language -> Channel -> Duration)
+         * RULE: Topic being searched ALWAYS has Priority #1 over the channel.
+         * If the channel has the topic, prioritize that channel's videos.
+         * If the channel does NOT have that topic, fall back to the same topic from other channels.
          */
         console.log(`🔄 Applying Cascading Filters. Initial candidates: ${videos.length}`);
 
         // 1. LANGUAGE FILTER (STRICT)
-
         if (preferredLangs.length > 0) {
             const languageFiltered = videos.filter(v => {
                 let videoLang = "";
@@ -685,49 +771,113 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
             }
         }
 
-        // 2. CHANNEL FILTER (STRICT)
+        // 2. CHANNEL FILTER (TOPIC HAS ABSOLUTE PRIORITY OVER CHANNEL)
         if (preferences.channel) {
-            const channelFiltered = videos.filter(v => v.channelTitle.toLowerCase().includes(preferences.channel.toLowerCase()));
-            if (channelFiltered.length > 0) {
-                // Ensure at least one matching channel video has a concept match
-                const hasConceptMatchInChannel = channelFiltered.some(v => {
+            const channelVideos = videos.filter(v => v.channelTitle?.toLowerCase().includes(preferences.channel.toLowerCase()));
+            
+            // Check if the requested channel has videos on this exact topic
+            const channelConceptMatches = channelVideos.filter(v => {
+                const { hasConceptMatch } = calculateRelevance(v, concept, preferences, context);
+                return hasConceptMatch;
+            });
+
+            if (channelConceptMatches.length > 0) {
+                // Preferred channel has videos on this topic! Retain them
+                videos = channelConceptMatches;
+                console.log(`✅ Filtered by Channel: ${preferences.channel} (concept-matching). Candidates remaining: ${videos.length}`);
+            } else {
+                // Preferred channel DOES NOT have videos on this topic (or they were excluded).
+                // Give first priority to the topic: fall back to the same topic from other channels!
+                console.log(`⚠️ Channel "${preferences.channel}" does not have matching videos for topic "${concept}". Falling back to other channels.`);
+                
+                const otherChannelConceptMatches = videos.filter(v => {
                     const { hasConceptMatch } = calculateRelevance(v, concept, preferences, context);
                     return hasConceptMatch;
                 });
-                if (hasConceptMatchInChannel) {
-                    videos = channelFiltered;
-                    console.log(`✅ Filtered by Channel: ${preferences.channel}. Candidates remaining: ${videos.length}`);
+
+                if (otherChannelConceptMatches.length > 0) {
+                    videos = otherChannelConceptMatches;
+                    console.log(`✅ Found ${videos.length} topic-matching videos from other channels.`);
                 } else {
-                    console.log(`ℹ️ Candidates from channel ${preferences.channel} found, but none match the search topic. Retaining all.`);
+                    // Pool has no topic matches because search query was constrained to the channel. Fetch topic directly!
+                    console.log(`🔄 Fetching fresh candidates for topic "${concept}" across other channels...`);
+                    const topicQuery = `${concept}${langQuery} tutorial lecture course`.trim();
+                    let fallbackTopicVideos = [];
+                    try {
+                        if (YOUTUBE_API_KEY) {
+                            const fbRes = await axios.get("https://www.googleapis.com/youtube/v3/search", {
+                                timeout: 5000,
+                                params: {
+                                    part: "snippet",
+                                    q: topicQuery,
+                                    type: "video",
+                                    maxResults: 25,
+                                    videoDuration: ytDuration,
+                                    relevanceLanguage: "en",
+                                    key: YOUTUBE_API_KEY
+                                }
+                            });
+                            if (fbRes.data?.items?.length) {
+                                fallbackTopicVideos = fbRes.data.items.map(v => ({
+                                    videoId: typeof v.id === 'string' ? v.id : v.id.videoId,
+                                    title: v.snippet.title,
+                                    description: v.snippet.description,
+                                    thumbnail: v.snippet.thumbnails?.medium?.url,
+                                    channelTitle: v.snippet.channelTitle,
+                                    channelId: v.snippet.channelId,
+                                    source: "api_topic_fallback"
+                                })).filter(v => v.videoId && (!context.negativeFeedback || !context.negativeFeedback.includes(v.videoId)));
+                            }
+                        }
+                    } catch (fbErr) {
+                        console.log("Topic fallback API error, attempting scraper");
+                    }
+
+                    if (fallbackTopicVideos.length === 0) {
+                        const scraped = await scrapeYouTube(topicQuery);
+                        fallbackTopicVideos = scraped.filter(v => !context.negativeFeedback || !context.negativeFeedback.includes(v.videoId));
+                    }
+
+                    const matchingFallback = fallbackTopicVideos.filter(v => {
+                        const { hasConceptMatch } = calculateRelevance(v, concept, preferences, context);
+                        return hasConceptMatch;
+                    });
+
+                    if (matchingFallback.length > 0) {
+                        videos = matchingFallback;
+                        console.log(`✅ Loaded ${videos.length} fresh topic-matching videos from other channels.`);
+                    } else if (fallbackTopicVideos.length > 0) {
+                        videos = fallbackTopicVideos;
+                    }
                 }
-            } else {
-                console.log(`ℹ️ No candidates found from channel ${preferences.channel}. Retaining all.`);
             }
         }
 
-
-
-        if (context.negativeFeedback && context.negativeFeedback.length > 0) {
-            const initialCount = videos.length;
-            console.log("🔍 AI SEARCH: Exclusion List:", context.negativeFeedback);
-            console.log("🔍 AI SEARCH: Before Filter Count:", initialCount);
-
-            videos = videos.filter(v => {
-                const isExcluded = context.negativeFeedback.includes(v.videoId);
-                if (isExcluded) console.log(`🚫 AI SEARCH: Excluding video: ${v.videoId} - ${v.title}`);
-                return !isExcluded;
+        // 3. DURATION FILTER (STRICT WHEN SPECIFIED, BUT TOPIC ALWAYS PRESERVED)
+        if (preferences.duration && preferences.duration !== 'any') {
+            const durationFiltered = videos.filter(v => {
+                const durationMins = (v.duration || 0) / 60;
+                if (preferences.duration === 'short') return durationMins < 4;
+                if (preferences.duration === 'medium') return durationMins >= 4 && durationMins <= 20;
+                if (preferences.duration === 'long') return durationMins > 20 && durationMins <= 40;
+                if (preferences.duration === 'xlarge') return durationMins > 40;
+                return true;
             });
 
-            console.log("🔍 AI SEARCH: After Filter Count:", videos.length);
-
-            // If we filtered out too many videos, fetch more from fallback
-            if (videos.length < 5 && context.negativeFeedback.length > 0) {
-                console.log("⚠️ AI SEARCH: Too few videos after exclusion, attempting fallback search");
-                // Fetch from a different query angle if available
-                if (preferences.feedback) {
-                    // Videos were already fetched; this is a limitation of the initial search
-                    console.log("ℹ️ AI SEARCH: Initial search only returned limited results");
+            if (durationFiltered.length > 0) {
+                // Ensure at least one matching duration video has a concept match
+                const conceptMatchingDurationVideos = durationFiltered.filter(v => {
+                    const { hasConceptMatch } = calculateRelevance(v, concept, preferences, context);
+                    return hasConceptMatch;
+                });
+                if (conceptMatchingDurationVideos.length > 0) {
+                    videos = conceptMatchingDurationVideos;
+                    console.log(`✅ Filtered by Duration: ${preferences.duration} (concept-matching). Candidates remaining: ${videos.length}`);
+                } else {
+                    console.log(`ℹ️ Candidates matching duration ${preferences.duration} found, but none match the search topic. Retaining previous candidates.`);
                 }
+            } else {
+                console.log(`ℹ️ No candidates found for duration ${preferences.duration}. Retaining all.`);
             }
         }
 
@@ -747,7 +897,31 @@ async function searchYouTubeVideos(concept, preferences = {}, context = {}) {
             };
         });
 
-        scored.sort((a, b) => b.score - a.score);
+        scored.sort((a, b) => {
+            // First priority: Topic/Concept match MUST come first
+            if (a.hasConceptMatch !== b.hasConceptMatch) {
+                return b.hasConceptMatch ? 1 : -1;
+            }
+            // Second priority: Matches preferred channel if specified
+            if (preferences.channel) {
+                const aChannel = a.channelTitle?.toLowerCase().includes(preferences.channel.toLowerCase());
+                const bChannel = b.channelTitle?.toLowerCase().includes(preferences.channel.toLowerCase());
+                if (aChannel !== bChannel) {
+                    return bChannel ? 1 : -1;
+                }
+            }
+            // Third priority: Relevance score difference
+            if (Math.abs(b.score - a.score) > 0.08) {
+                return b.score - a.score;
+            }
+            // Fourth priority: Lesson part number (Part 1 / Lesson 1 first)
+            const partA = getPartNumber(a.title);
+            const partB = getPartNumber(b.title);
+            if (partA !== partB) {
+                return partA - partB;
+            }
+            return b.score - a.score;
+        });
 
         console.log("📊 TOP 3 RANKED VIDEOS:");
         scored.slice(0, 3).forEach((v, i) => {
@@ -1097,7 +1271,8 @@ module.exports = {
     generateNotes,
     generateSummary,
     getRelatedRecommendations,
-    findSeriesQueue
+    findSeriesQueue,
+    calculateRelevance
 }
 
 async function findSeriesQueue(bestVideo, concept) {
@@ -1154,8 +1329,7 @@ async function findSeriesQueue(bestVideo, concept) {
                 const data = JSON.parse(match[1]);
                 const contents = data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents;
                 
-                const conceptLower = concept.toLowerCase();
-                const conceptSingular = conceptLower.endsWith('s') && conceptLower.length > 3 ? conceptLower.slice(0, -1) : conceptLower;
+                const targetCoreWords = getCoreWords(concept);
                 
                 // Scan for matching playlists in the search results
                 contents?.forEach(section => {
@@ -1164,7 +1338,11 @@ async function findSeriesQueue(bestVideo, concept) {
                         if (i.lockupViewModel && i.lockupViewModel.contentType === "LOCKUP_CONTENT_TYPE_PLAYLIST") {
                             const title = (i.lockupViewModel.metadata?.lockupMetadataViewModel?.title?.content || "").toLowerCase();
                             const playlistId = i.lockupViewModel.contentId;
-                            if (!matchedPlaylistId && playlistId && (title.includes(conceptLower) || title.includes(conceptSingular) || conceptLower.includes(title))) {
+                            const matchesCore = targetCoreWords.some(cw => {
+                                const s = (cw.endsWith('s') && cw.length > 3) ? cw.slice(0, -1) : cw;
+                                return title.includes(cw) || title.includes(s);
+                            });
+                            if (!matchedPlaylistId && playlistId && matchesCore) {
                                 matchedPlaylistId = playlistId;
                                 console.log(`🎯 findSeriesQueue: Found matching playlist "${title}" with ID ${playlistId}`);
                             }
@@ -1209,22 +1387,48 @@ async function findSeriesQueue(bestVideo, concept) {
     }
 
     try {
-        // Extract the main title (first part before any delimiter) ignoring series keywords
-        const seriesRegex = /(part|episode|ep|day|lesson|lecture|session|class|chapter)\s*#?\d+/ig;
-        const numberRegex = /(?:#\d+|\(\d+\/\d+\)|\[\d+\/\d+\]|\d+\/\d+)/g;
+        const isPlaylistQueue = relatedVideos.some(v => v.source === "playlist_scraper_queue");
 
-        function getMainTitle(title) {
-            let clean = title.replace(seriesRegex, "").replace(numberRegex, "").trim();
-            return clean.split(/[:|\-–]/)[0].trim().toLowerCase();
+        if (!isPlaylistQueue) {
+            // If NOT from a matched playlist, filter to ensure videos are actually related to the course/concept
+            const targetCoreWords = getCoreWords(concept);
+            relatedVideos = relatedVideos.filter(v => {
+                if (v.videoId === bestVideo.videoId) return true;
+                const titleLower = v.title.toLowerCase();
+                const text = titleLower + " " + (v.description || "").toLowerCase();
+
+                // 1. Matches core topic words (e.g. "dsa", "python", "clock")
+                const matchesCore = targetCoreWords.some(cw => {
+                    const singular = (cw.endsWith('s') && cw.length > 3) ? cw.slice(0, -1) : cw;
+                    return text.includes(cw) || text.includes(singular);
+                });
+                if (matchesCore) return true;
+
+                // 2. Has part / episode / lesson number and shares any concept word
+                const hasPart = getPartNumber(v.title) !== 999;
+                if (hasPart) {
+                    const conceptWords = concept.toLowerCase().split(/\s+/).filter(w => w.length > 2 && !STOP_WORDS.includes(w));
+                    if (conceptWords.some(w => titleLower.includes(w))) return true;
+                }
+
+                // 3. Meaningful word overlap with bestVideo title
+                const bestWords = bestVideo.title.toLowerCase().split(/[\s|:\-–]+/).filter(w => w.length > 2 && !STOP_WORDS.includes(w));
+                const vWords = v.title.toLowerCase().split(/[\s|:\-–]+/).filter(w => w.length > 2 && !STOP_WORDS.includes(w));
+                const overlap = bestWords.filter(w => vWords.includes(w));
+                return overlap.length >= 2;
+            });
         }
 
-        const bestMainTitle = getMainTitle(bestVideo.title);
-
+        // Deduplicate videos by videoId
+        const seenIds = new Set();
         relatedVideos = relatedVideos.filter(v => {
-            if (v.videoId === bestVideo.videoId) return true;
-            const vMainTitle = getMainTitle(v.title);
-            return bestMainTitle.length > 2 && (bestMainTitle === vMainTitle || bestMainTitle.includes(vMainTitle) || vMainTitle.includes(bestMainTitle));
+            if (!v.videoId || seenIds.has(v.videoId)) return false;
+            seenIds.add(v.videoId);
+            return true;
         });
+
+        // Remove shorts (videos under 120s)
+        relatedVideos = relatedVideos.filter(v => (v.duration || 600) >= 120);
 
         if (relatedVideos.length > 1) {
             if (!isScraper) {
@@ -1251,38 +1455,38 @@ async function findSeriesQueue(bestVideo, concept) {
 
                 relatedVideos = relatedVideos.map(v => ({
                     ...v,
-                    views: statsMap[v.videoId]?.views || 0,
-                    likes: statsMap[v.videoId]?.likes || 0,
-                    duration: statsMap[v.videoId]?.duration || 0,
-                    duration_sec: statsMap[v.videoId]?.duration || 0,
+                    views: statsMap[v.videoId]?.views || v.views || 0,
+                    likes: statsMap[v.videoId]?.likes || v.likes || 0,
+                    duration: statsMap[v.videoId]?.duration || v.duration || 0,
+                    duration_sec: statsMap[v.videoId]?.duration || v.duration || 0,
                     publishedAt: statsMap[v.videoId]?.publishedAt || ""
                 }));
 
-                // Remove shorts from queue
-                relatedVideos = relatedVideos.filter(v => v.duration >= 120);
-                // Sort by publishedAt to form chronological progression
-                relatedVideos.sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt));
-            } else {
-                // Scraper already parsed views, likes, duration!
-                // Remove shorts from queue
-                relatedVideos = relatedVideos.filter(v => v.duration >= 120);
-                
-                // Since we don't have publishedAt, let's sort by title containing part numbers
-                function getPartNumber(title) {
-                    const match = title.match(/(?:part|episode|ep|lesson|lecture|chapter|day)\s*#?(\d+)/i);
-                    if (match) return parseInt(match[1]);
-                    const numMatch = title.match(/#(\d+)/);
-                    if (numMatch) return parseInt(numMatch[1]);
-                    const slashMatch = title.match(/(\d+)\/\d+/);
-                    if (slashMatch) return parseInt(slashMatch[1]);
-                    return 999;
-                }
+                // Re-filter shorts in case duration was updated
+                relatedVideos = relatedVideos.filter(v => (v.duration || 600) >= 120);
 
+                // Sort by part number if available, otherwise by published date
                 relatedVideos.sort((a, b) => {
                     const partA = getPartNumber(a.title);
                     const partB = getPartNumber(b.title);
-                    if (partA !== partB) return partA - partB;
-                    return b.views - a.views;
+                    if (partA !== 999 && partB !== 999 && partA !== partB) {
+                        return partA - partB;
+                    }
+                    if (a.publishedAt && b.publishedAt) {
+                        return new Date(a.publishedAt) - new Date(b.publishedAt);
+                    }
+                    return 0;
+                });
+            } else {
+                // Scraper already parsed views, likes, duration
+                // Sort by part number if available, otherwise preserve playlist curriculum order
+                relatedVideos.sort((a, b) => {
+                    const partA = getPartNumber(a.title);
+                    const partB = getPartNumber(b.title);
+                    if (partA !== 999 && partB !== 999 && partA !== partB) {
+                        return partA - partB;
+                    }
+                    return 0; // preserve playlist curriculum progression
                 });
             }
 
@@ -1295,7 +1499,7 @@ async function findSeriesQueue(bestVideo, concept) {
                 } else {
                     queue.push({
                         ...v,
-                        explanation: { explanation: "Part of the series.", views: formatNumber(v.views), likes: formatNumber(v.likes) },
+                        explanation: { explanation: "Part of the series.", views: formatNumber(v.views || 10000), likes: formatNumber(v.likes || 300) },
                         score: 0.8
                     });
                 }
@@ -1322,6 +1526,10 @@ async function scrapePlaylist(playlistId) {
         const match = res.data.match(/var ytInitialData = (.*?);\s*<\/script>/s);
         if (!match) return [];
         const data = JSON.parse(match[1]);
+
+        const playlistChannel = data?.sidebar?.playlistSidebarRenderer?.items?.[1]?.playlistSidebarSecondaryInfoRenderer?.videoOwner?.videoOwnerRenderer?.title?.runs?.[0]?.text
+            || data?.header?.playlistHeaderRenderer?.ownerText?.runs?.[0]?.text
+            || "";
 
         const videos = [];
 
@@ -1352,7 +1560,7 @@ async function scrapePlaylist(playlistId) {
                             views: 10000,
                             likes: 300,
                             comments: 20,
-                            channelTitle: "Feel Free to Learn"
+                            channelTitle: playlistChannel || "YouTube"
                         });
                     }
                 }
@@ -1392,7 +1600,7 @@ async function scrapePlaylist(playlistId) {
                         views: 10000,
                         likes: 300,
                         comments: 20,
-                        channelTitle: "Feel Free to Learn"
+                        channelTitle: playlistChannel || "YouTube"
                     });
                 }
             });

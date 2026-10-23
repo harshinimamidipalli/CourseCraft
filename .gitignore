@@ -16,3 +16,7 @@ backend/src/config/firebaseServiceAccount.json
 
 # Docs (temporary - since you said you don't want to push them)
 docs/
+
+# Temporary media & ytdl cache
+*.mp4
+*-player-script.js

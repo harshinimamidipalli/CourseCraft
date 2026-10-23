@@ -7,7 +7,7 @@ import { translations } from "../../utils/translations";
 import axios from "axios";
 import Navbar from "../../components/Common/Navbar";
 
-const DURATION_LABELS = { medium: "MEDIUM (4-20 MINS)", long: "LONG (20-40 MINS)", xlarge: "XLARGE (40+ MINS)" };
+const DURATION_LABELS = { any: "ANY", medium: "MEDIUM (4-20 MINS)", long: "LONG (20-40 MINS)", xlarge: "XLARGE (40+ MINS)" };
 
 const EDUCATIONAL_SUGGESTIONS = [
   { text: "React Hooks", x: 15, y: 20 },
@@ -76,7 +76,7 @@ export default function AICraftingPage() {
     setQueue(newQueue);
   };
   const [type, setType] = useState("teaching");
-  const [duration, setDuration] = useState("medium");
+  const [duration, setDuration] = useState("any");
   const [channel, setChannel] = useState("");
   const [aiRationale, setAiRationale] = useState(null);
   const [feedback, setFeedback] = useState("");
@@ -642,7 +642,8 @@ export default function AICraftingPage() {
                <div style={{ background: "var(--card-bg)", padding: "10px 24px", borderRadius: "16px", border: "1px solid var(--border-color)", display: "flex", gap: "12px", alignItems: "center" }}>
                  <span style={{ fontSize: "12px", fontWeight: "900", color: "var(--secondary-text)" }}>DURATION</span>
                  <select value={duration} onChange={(e) => setDuration(e.target.value)} style={{ background: "none", border: "none", color: "var(--text-color)", fontWeight: "800", cursor: "pointer", outline: "none", fontSize: "14px" }}>
-                    <option value="medium" selected>MEDIUM (4-20 MINS)</option>
+                    <option value="any">ANY</option>
+                    <option value="medium">MEDIUM (4-20 MINS)</option>
                     <option value="long">LONG (20-40 MINS)</option>
                     <option value="xlarge">XLARGE (40+ MINS)</option>
                  </select>
