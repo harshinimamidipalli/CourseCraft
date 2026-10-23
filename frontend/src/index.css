@@ -105,4 +105,23 @@ body::after {
   .signin-right-section {
     display: none !important;
   }
-}
+}
+
+/* 🔒 Ensure Sign In form on white background stays dark navy in all themes */
+.signin-left-section {
+  background-color: #ffffff !important;
+  color: #0B3954 !important;
+}
+
+.signin-left-section h2 {
+  color: #0B3954 !important;
+}
+
+.signin-left-section input {
+  color: #0B3954 !important;
+}
+
+.signin-left-section p {
+  color: #64748b !important;
+}
+
