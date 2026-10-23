@@ -5,32 +5,36 @@ import "../../index.css";
 
 function Signin() {
   return (
-    <div style={{ display: "flex", height: "100vh" }}>
+    <div className="signin-container" style={{ display: "flex", minHeight: "100vh" }}>
      
       {/* LEFT SECTION (FORM) */}
-<div
-  style={{
-    flex: 1,
-    backgroundColor: "#ffffff",
-    position: "relative",
-    display: "flex",
-    justifyContent: "center",
-    alignItems: "center",
-  }}
->
-  {/* 🔥 LOGO TOP LEFT (LEFT SECTION) */}
-  <div style={{ position: "absolute", top: "20px", left: "20px" }}>
-    <Logo />
-  </div>
+      <div
+        className="signin-left-section"
+        style={{
+          flex: 1,
+          backgroundColor: "#ffffff",
+          color: "#0B3954",
+          position: "relative",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          padding: "80px 24px 40px",
+          boxSizing: "border-box",
+        }}
+      >
+        {/* 🔥 LOGO TOP LEFT (LEFT SECTION) */}
+        <div style={{ position: "absolute", top: "20px", left: "20px" }}>
+          <Logo color="#0B3954" />
+        </div>
 
-
-  {/* FORM CENTER */}
-  <SigninForm />
-</div>
+        {/* FORM CENTER */}
+        <SigninForm />
+      </div>
 
 
       {/* RIGHT SECTION */}
       <div
+        className="signin-right-section"
         style={{
           flex: 1,
           backgroundColor: "#0B3954",
@@ -39,11 +43,13 @@ function Signin() {
           display: "flex",
           justifyContent: "center",
           alignItems: "center",
+          padding: "40px 24px",
+          boxSizing: "border-box",
         }}
       >
         {/* CENTER CONTENT */}
-        <div style={{ textAlign: "center", width: "500px" }}>
-          <h1 style={{ marginBottom: "20px" }}>
+        <div style={{ textAlign: "center", width: "100%", maxWidth: "500px" }}>
+          <h1 style={{ marginBottom: "20px", color: "#ffffff" }}>
             Learn Smarter with CourseCraft
           </h1>
 

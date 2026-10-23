@@ -60,7 +60,7 @@ const Logo = ({ size = 40, showText = true, color = "var(--text-color)" }) => {
             color: color,
             letterSpacing: '-0.5px'
           }}>
-            Course<span style={{ color: '#0B3954' }}>Craft</span>
+            CourseCraft
           </span>
           <span style={{ 
             fontSize: `${size * 0.22}px`, 

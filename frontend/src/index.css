@@ -97,3 +97,12 @@ body::after {
   0%, 100% { opacity: 0.3; transform: scale(0.8); box-shadow: 0 0 0px rgba(255,255,255,0); }
   50% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 20px rgba(255,255,255,0.8); }
 }
+
+@media (max-width: 768px) {
+  .signin-container {
+    flex-direction: column !important;
+  }
+  .signin-right-section {
+    display: none !important;
+  }
+}

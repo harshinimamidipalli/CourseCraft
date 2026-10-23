@@ -53,13 +53,15 @@ function SigninForm() {
     <form
       onSubmit={handleSubmit}
       style={{
-        width: "360px",
+        width: "100%",
+        maxWidth: "360px",
         display: "flex",
         flexDirection: "column",
         gap: "18px",
+        color: "#0B3954",
       }}
     >
-      <h2 style={{ fontSize: "26px", fontWeight: "600" }}>
+      <h2 style={{ fontSize: "26px", fontWeight: "700", color: "#0B3954", margin: 0 }}>
         {t.welcomeBack}
       </h2>
 
@@ -90,11 +92,11 @@ function SigninForm() {
 
 
       {/* 🔗 LINK TO SIGNUP */}
-      <p style={{ textAlign: "center", marginTop: "10px", fontSize: "18px" }}>
+      <p style={{ textAlign: "center", marginTop: "10px", fontSize: "16px", color: "#64748b" }}>
         {t.dontHaveAccount}{" "}
         <span
           onClick={() => navigate("/signup")}
-          style={{ color: "#0B3954", cursor: "pointer", fontWeight: "500",textDecoration:"underline" }}
+          style={{ color: "#0B3954", cursor: "pointer", fontWeight: "600", textDecoration: "underline" }}
         >
           {t.signUp}
         </span>
@@ -115,6 +117,7 @@ const inputStyle = {
   fontSize: "14px",
   width: "100%",
   backgroundColor: "#f9fafb",
+  color: "#0B3954",
   boxSizing: "border-box",
 };
 

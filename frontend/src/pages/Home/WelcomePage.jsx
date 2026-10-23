@@ -82,7 +82,7 @@ const WelcomePage = () => {
 
             {/* UPDATED HEADER: Increased height to h-28 and logo to h-14 */}
             <header className="fixed top-0 left-0 right-0 h-28 flex items-center justify-between px-8 md:px-12 z-50 bg-white/40 backdrop-blur-xl border-b border-gray-100/50">
-              <Logo />
+              <Logo color="#0B3954" />
               <div className="flex items-center space-x-4 md:space-x-8">
                 {/* Dashboard button removed for auth enforcement */}
                 <button onClick={() => navigate("/signin")} className="text-[10px] font-bold tracking-[0.2em] text-[#0B3954] uppercase">{t.logIn}</button>
