@@ -4,6 +4,17 @@ CourseCraft is fully containerized and hosted on Docker Hub. All necessary envir
 
 ---
 
+## Repository Layout
+
+The source repository is organized into the following top-level components:
+
+- `backend/` — Node.js backend application, including its server entry point and backend scripts.
+- `frontend/` — React frontend application and its web-server configuration.
+- `Dockerfile` — Root Docker build that packages the frontend build and backend into one image.
+- `docker-compose.yml` — Docker Compose configuration for running the backend and frontend as separate services from the source repository.
+
+---
+
 ## 🚀 How to Run the Project (For Evaluators)
 
 ### Prerequisites
